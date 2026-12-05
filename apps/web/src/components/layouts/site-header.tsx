@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { BriefcaseBusiness } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { AuthNav } from '@/components/layouts/auth-nav';
 
 const navLinks = [
   { label: 'Jobs', href: '/jobs' },
@@ -25,14 +25,7 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/login">Log in</Link>
-          </Button>
-          <Button asChild size="sm">
-            <Link href="/register">Get started</Link>
-          </Button>
-        </div>
+        <AuthNav />
       </div>
     </header>
   );

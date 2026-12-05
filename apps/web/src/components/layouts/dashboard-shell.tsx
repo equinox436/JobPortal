@@ -42,8 +42,6 @@ export function DashboardShell({ title, navItems, children }: DashboardShellProp
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 items-center justify-between border-b px-4 md:px-6">
           <h1 className="text-sm font-semibold md:text-base">{title}</h1>
-          {/* Account menu (avatar, logout) arrives with Phase 3 auth. */}
-          <span className="text-xs text-muted-foreground">Account</span>
         </header>
         <main className="flex-1 p-4 md:p-6">{children}</main>
       </div>

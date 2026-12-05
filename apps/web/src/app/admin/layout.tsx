@@ -1,3 +1,4 @@
+import { RoleGuard } from '@/components/auth/role-guard';
 import { DashboardShell } from '@/components/layouts/dashboard-shell';
 
 const navItems = [
@@ -9,11 +10,13 @@ const navItems = [
   { label: 'Analytics', href: '/admin/analytics' },
 ];
 
-/** Admin area layout — Phase 2 scaffold (auth guards arrive in Phase 3). */
+/** Admin area layout — role-guarded (session checked client-side; API enforces authz). */
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <DashboardShell title="Admin Dashboard" navItems={navItems}>
-      {children}
-    </DashboardShell>
+    <RoleGuard role="admin">
+      <DashboardShell title="Admin Dashboard" navItems={navItems}>
+        {children}
+      </DashboardShell>
+    </RoleGuard>
   );
 }

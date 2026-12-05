@@ -6,7 +6,8 @@ import { config } from '../config';
  * in production it emits JSON lines (easy to ship to any log platform).
  */
 export const logger = pino({
-  level: config.isTest ? 'silent' : config.logLevel,
+  // Tests keep errors visible (they surface in failure output) but stay quiet.
+  level: config.isTest ? 'error' : config.logLevel,
   base: { service: 'recruit-api' },
   ...(config.nodeEnv === 'development'
     ? { transport: { target: 'pino-pretty', options: { colorize: true, translateTime: 'HH:MM:ss' } } }

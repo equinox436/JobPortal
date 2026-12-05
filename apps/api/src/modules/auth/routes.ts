@@ -1,21 +1,37 @@
+import { rateLimit } from 'express-rate-limit';
 import { Router } from 'express';
+import { requireAuth } from '../../middlewares/auth';
+import { validate } from '../../middlewares/validate';
+import { config } from '../../config';
+import * as controller from './controller';
+import { loginSchema, registerSchema } from './schemas';
 
 const router = Router();
 
-/**
- * Authentication module — Phase 3.
- *
- * Planned endpoints:
- *   POST /api/v1/auth/register     jobseeker / employer registration
- *   POST /api/v1/auth/login        email + password → JWT cookies
- *   POST /api/v1/auth/logout       clear refresh cookie, revoke token
- *   POST /api/v1/auth/refresh      rotate refresh token
- *   GET  /api/v1/auth/me           current session
- *   POST /api/v1/auth/forgot-password
- *   POST /api/v1/auth/reset-password
- */
-router.get('/', (_req, res) => {
-  res.status(501).json({ success: false, message: 'auth module not implemented yet (Phase 3)' });
+/** Brute-force protection for credential endpoints (per IP). */
+const credentialLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many attempts, please try again later' },
+  skip: () => config.isTest,
 });
+
+/**
+ * Authentication endpoints:
+ *   POST /api/v1/auth/register
+ *   POST /api/v1/auth/login
+ *   POST /api/v1/auth/refresh
+ *   POST /api/v1/auth/logout
+ *   GET  /api/v1/auth/me
+ *
+ * Tokens travel in httpOnly cookies (see utils/cookies.ts).
+ */
+router.post('/register', credentialLimiter, validate(registerSchema), controller.register);
+router.post('/login', credentialLimiter, validate(loginSchema), controller.login);
+router.post('/refresh', controller.refresh);
+router.post('/logout', controller.logout);
+router.get('/me', requireAuth, controller.me);
 
 export default router;

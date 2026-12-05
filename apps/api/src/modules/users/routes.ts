@@ -1,17 +1,20 @@
 import { Router } from 'express';
+import { requireAuth } from '../../middlewares/auth';
+import { validate } from '../../middlewares/validate';
+import * as controller from './controller';
+import { updateMeSchema } from './schemas';
 
 const router = Router();
 
 /**
  * Users module — Phase 3.
  *
- * Planned endpoints:
- *   GET    /api/v1/users/me
- *   PATCH  /api/v1/users/me
- *   DELETE /api/v1/users/me          (soft delete / account deletion)
+ * Endpoints:
+ *   GET   /api/v1/users/me
+ *   PATCH /api/v1/users/me
+ *   DELETE /api/v1/users/me          (soft delete — planned)
  */
-router.get('/', (_req, res) => {
-  res.status(501).json({ success: false, message: 'users module not implemented yet (Phase 3)' });
-});
+router.get('/me', requireAuth, controller.me);
+router.patch('/me', requireAuth, validate(updateMeSchema), controller.updateMe);
 
 export default router;

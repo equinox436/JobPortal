@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireRole } from '../../middlewares/auth';
+import { requireAuth, requireRole } from '../../middlewares/auth';
 
 const router = Router();
 
@@ -16,7 +16,7 @@ const router = Router();
  *   GET  /api/v1/admin/reports
  *   GET  /api/v1/admin/analytics
  */
-router.get('/', requireRole('admin'), (_req, res) => {
+router.get('/', requireAuth, requireRole('admin'), (_req, res) => {
   res.status(501).json({ success: false, message: 'admin module not implemented yet (Phase 7)' });
 });
 

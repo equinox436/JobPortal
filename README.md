@@ -121,7 +121,7 @@ All endpoints live under `/api/v1` and return a standard envelope:
 
 | Module            | Example endpoints                                      |
 | ----------------- | ------------------------------------------------------ |
-| Auth              | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` |
+| Auth              | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` |
 | Users             | `GET/PATCH /users/me`                                  |
 | Jobseekers        | `GET/PUT /jobseekers/profile`                          |
 | Companies         | `POST /companies`, `POST /companies/:id/verify`        |
@@ -169,9 +169,9 @@ applied → under_review → shortlisted → interview_scheduled
 | Phase | Weeks  | Scope                                                    |
 | ----- | ------ | -------------------------------------------------------- |
 | 1     | 1–2    | Research, requirements, use-case + ER diagrams           |
-| 2     | 3–4    | **Environment & scaffolding ← you are here**             |
-| 3     | 5–6    | Auth: register/login, JWT, RBAC, protected routes        |
-| 4     | 7–8    | Core modules: profiles, companies, jobs, search          |
+| 2     | 3–4    | **Environment & scaffolding** ✓                         |
+| 3     | 5–6    | **Auth: register/login, JWT, RBAC, protected routes** ✓ |
+| 4     | 7–8    | **Core modules: profiles, companies, jobs, search ← you are here** |
 | 5     | 9–10   | ATS: resumes, applications, pipeline, interviews         |
 | 6     | 11–12  | AI integration: matching, ranking, recommendations       |
 | 7     | 13     | Admin, notifications, analytics, subscriptions, payments |
@@ -181,7 +181,8 @@ applied → under_review → shortlisted → interview_scheduled
 
 ```bash
 npm run test -w @recruit/web     # component tests (Vitest + Testing Library)
-npm run test -w @recruit/api     # API tests (Vitest + Supertest, no DB needed)
+npm run test -w @recruit/api     # API tests (Vitest + Supertest; needs Postgres —
+                                 # auto-creates a recruitment_platform_test DB)
 cd apps/ai-service && .venv/Scripts/python.exe -m pytest   # algorithm + API tests
 ```
 

@@ -11,10 +11,12 @@ export const sequelize = new Sequelize(config.databaseUrl, {
   dialect: 'postgres',
   logging: config.nodeEnv === 'development' ? (msg) => logger.debug(msg) : false,
   define: {
-    // snake_case columns + timestamps for every table
+    // snake_case columns + timestamps for every table.
+    // Note: do NOT rename the timestamp attributes here — `underscored: true`
+    // already maps createdAt/updatedAt/deletedAt to created_at/updated_at/
+    // deleted_at columns. Setting `createdAt: 'created_at'` would rename the
+    // JS attribute itself and break `user.createdAt`.
     underscored: true,
     timestamps: true,
-    createdAt: 'created_at',
-    updatedAt: 'updated_at',
   },
 });

@@ -1,3 +1,4 @@
+import { RoleGuard } from '@/components/auth/role-guard';
 import { DashboardShell } from '@/components/layouts/dashboard-shell';
 
 const navItems = [
@@ -9,11 +10,13 @@ const navItems = [
   { label: 'Recommendations', href: '/jobseeker/recommendations' },
 ];
 
-/** Jobseeker area layout — Phase 2 scaffold (auth guards arrive in Phase 3). */
+/** Jobseeker area layout — role-guarded (session checked client-side; API enforces authz). */
 export default function JobseekerLayout({ children }: { children: React.ReactNode }) {
   return (
-    <DashboardShell title="Jobseeker Dashboard" navItems={navItems}>
-      {children}
-    </DashboardShell>
+    <RoleGuard role="jobseeker">
+      <DashboardShell title="Jobseeker Dashboard" navItems={navItems}>
+        {children}
+      </DashboardShell>
+    </RoleGuard>
   );
 }

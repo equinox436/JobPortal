@@ -1,3 +1,4 @@
+import { RoleGuard } from '@/components/auth/role-guard';
 import { DashboardShell } from '@/components/layouts/dashboard-shell';
 
 const navItems = [
@@ -9,11 +10,13 @@ const navItems = [
   { label: 'Subscriptions', href: '/employer/subscriptions' },
 ];
 
-/** Employer area layout — Phase 2 scaffold (auth guards arrive in Phase 3). */
+/** Employer area layout — role-guarded (session checked client-side; API enforces authz). */
 export default function EmployerLayout({ children }: { children: React.ReactNode }) {
   return (
-    <DashboardShell title="Employer Dashboard" navItems={navItems}>
-      {children}
-    </DashboardShell>
+    <RoleGuard role="employer">
+      <DashboardShell title="Employer Dashboard" navItems={navItems}>
+        {children}
+      </DashboardShell>
+    </RoleGuard>
   );
 }
