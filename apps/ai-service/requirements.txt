@@ -1,0 +1,13 @@
+# Runtime
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.34,<1.0
+pydantic>=2.10,<3.0
+pydantic-settings>=2.7,<3.0
+
+# Algorithms (Phase 6 starts with exact/fuzzy matching; heavier ML libs
+# like scikit-learn / sentence-transformers get added when needed)
+rapidfuzz>=3.10,<4.0
+
+# Testing
+httpx>=0.28,<1.0
+pytest>=8.3,<9.0

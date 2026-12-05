@@ -1,0 +1,205 @@
+# RecruitHub — Job Recruitment System
+
+A centralized recruitment platform combining three products in one:
+
+1. **Job Portal** — connects jobseekers with employers.
+2. **Recruitment Management System (ATS)** — manages the complete hiring
+   process: applications, shortlisting, interviews, and decisions.
+3. **AI Recruitment Intelligence** — job/candidate matching, candidate
+   ranking, job recommendations, skill extraction, salary estimation, and
+   duplicate detection.
+
+## Architecture
+
+Modular monolith + a separate internal AI service (deliberately **not**
+microservices):
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│  Presentation:  Next.js + React + TypeScript + Tailwind      │
+│                 Jobseeker · Employer · Admin dashboards      │
+└──────────────────────────┬───────────────────────────────────┘
+                           │ HTTPS / REST (JWT cookies)
+┌──────────────────────────▼───────────────────────────────────┐
+│  Backend:  Express.js + TypeScript (apps/api)                │
+│  Auth · Users · Companies · Jobs · Applications · Interviews │
+│  Subscriptions · Payments · Notifications · Admin             │
+│  Sequelize ORM ──► PostgreSQL                                │
+└──────────────────────────┬───────────────────────────────────┘
+                           │ internal HTTP + X-Internal-API-Key
+┌──────────────────────────▼───────────────────────────────────┐
+│  AI service:  Python + FastAPI (apps/ai-service)             │
+│  Skill matching · Job-candidate matching · Recommendations   │
+│  Candidate ranking · Salary estimation · Duplicate detection │
+└──────────────────────────────────────────────────────────────┘
+```
+
+Request flow (example: recommended jobs):
+`Next.js → Express (auth + data) → FastAPI (scoring) → Express → Next.js`
+
+## Tech stack
+
+| Layer          | Technology                                        |
+| -------------- | ------------------------------------------------- |
+| Frontend       | Next.js 15, React 19, TypeScript, Tailwind CSS, shadcn/ui-style components |
+| Backend        | Node.js, Express 5, TypeScript, Zod, JWT + httpOnly cookies |
+| AI service     | Python 3.12, FastAPI, Pydantic, RapidFuzz         |
+| Database       | PostgreSQL 16 + Sequelize ORM (Umzug migrations)  |
+| Testing        | Vitest + React Testing Library · Vitest + Supertest · Pytest |
+| Infra          | Docker Compose, Vercel (web) + container hosting (api/ai) |
+
+## Repository layout
+
+```
+├── apps/
+│   ├── web/           Next.js frontend (public site + 3 role dashboards)
+│   ├── api/           Express REST API (/api/v1/...) + Sequelize models
+│   └── ai-service/    FastAPI internal AI endpoints (/ai/...)
+├── packages/
+│   ├── shared-types/  Types & constants shared by web + api
+│   └── shared-config/ Shared ESLint config
+├── docs/              Proposal, architecture, ER diagrams, API docs
+├── scripts/           setup.ps1 and other dev scripts
+├── docker-compose.yml Postgres + api + web + ai-service
+└── .env.example       Root env template (docker-compose)
+```
+
+## Quick start
+
+**Prerequisites:** Node ≥ 20, Python ≥ 3.10, Docker (for PostgreSQL).
+
+```powershell
+# Windows — one-shot setup (deps, venv, .env files)
+.\scripts\setup.ps1
+```
+
+```bash
+# macOS / Linux
+npm install
+(cd apps/ai-service && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt)
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
+```
+
+Then, for everyone:
+
+```bash
+docker compose up -d postgres       # start PostgreSQL
+npm run db:migrate -w @recruit/api  # apply migrations
+npm run db:seed -w @recruit/api     # seed the skills dictionary
+npm run dev                         # web :3000 · api :4000 · ai :8000
+```
+
+| Service     | URL                              |
+| ----------- | -------------------------------- |
+| Web app     | http://localhost:3000            |
+| REST API    | http://localhost:4000/api/v1     |
+| AI service  | http://localhost:8000 (internal) |
+| API docs    | http://localhost:4000/api/v1/docs *(planned)* · AI: http://localhost:8000/docs |
+
+### Useful scripts
+
+```bash
+npm run dev            # all three services
+npm run test           # all workspace tests
+npm run typecheck      # TypeScript across workspaces
+npm run lint           # ESLint
+npm run db:migrate     # apply DB migrations (api workspace)
+npm run db:seed        # seed reference data (api workspace)
+```
+
+## REST API (versioned)
+
+All endpoints live under `/api/v1` and return a standard envelope:
+
+```jsonc
+// success
+{ "success": true, "data": { ... } }
+// failure
+{ "success": false, "message": "...", "errors": [{ "field": "email", "message": "..." }] }
+```
+
+| Module            | Example endpoints                                      |
+| ----------------- | ------------------------------------------------------ |
+| Auth              | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` |
+| Users             | `GET/PATCH /users/me`                                  |
+| Jobseekers        | `GET/PUT /jobseekers/profile`                          |
+| Companies         | `POST /companies`, `POST /companies/:id/verify`        |
+| Jobs              | `GET /jobs` (search/filter), `POST /jobs`              |
+| Applications      | `POST /applications`, `PATCH /applications/:id/status` |
+| Interviews        | `POST /interviews`, `POST /interviews/:id/feedback`    |
+| Recommendations   | `GET /recommendations/jobs`, `GET /recommendations/candidates` |
+| Admin             | `GET /admin/dashboard` (admin role required)           |
+
+The AI service is **internal only** — every `/ai/*` request must carry the
+`X-Internal-API-Key` header; Express adds it when calling FastAPI.
+
+| AI endpoint               | Purpose                                  |
+| ------------------------- | ---------------------------------------- |
+| `POST /ai/match/jobs`     | Score one job vs one candidate           |
+| `POST /ai/match/candidates` | Score many candidates for a job        |
+| `POST /ai/rank/candidates`  | Rank applicants (rank + breakdown)     |
+| `POST /ai/recommend/jobs`   | Content-based job recommendations      |
+| `POST /ai/extract-skills`   | Extract known skills from free text   |
+| `POST /ai/estimate-salary`  | Percentile salary estimate            |
+
+> **Important:** match scores and rankings are *decision-support*
+> information, never an automated hiring verdict. Every response includes
+> the matched/missing skills and a breakdown so both sides can inspect and
+> correct the underlying criteria. Final decisions stay with humans.
+
+## Database
+
+UUID primary keys, foreign keys, indexes on searched fields, `created_at`
+/ `updated_at` everywhere, soft deletion where audit history matters, and
+status history stored as rows (never overwritten). See
+`apps/api/src/database/README.md` for the migration workflow and
+`docs/database/` for ER diagrams (Phase 1 deliverable).
+
+Application lifecycle (enforced by `APPLICATION_STATUS_TRANSITIONS` in
+`packages/shared-types`):
+
+```
+applied → under_review → shortlisted → interview_scheduled
+        → interview_completed → hired | rejected
+```
+
+## Development roadmap
+
+| Phase | Weeks  | Scope                                                    |
+| ----- | ------ | -------------------------------------------------------- |
+| 1     | 1–2    | Research, requirements, use-case + ER diagrams           |
+| 2     | 3–4    | **Environment & scaffolding ← you are here**             |
+| 3     | 5–6    | Auth: register/login, JWT, RBAC, protected routes        |
+| 4     | 7–8    | Core modules: profiles, companies, jobs, search          |
+| 5     | 9–10   | ATS: resumes, applications, pipeline, interviews         |
+| 6     | 11–12  | AI integration: matching, ranking, recommendations       |
+| 7     | 13     | Admin, notifications, analytics, subscriptions, payments |
+| 8     | 14–15  | Testing, security review, performance, bug fixing        |
+
+## Testing
+
+```bash
+npm run test -w @recruit/web     # component tests (Vitest + Testing Library)
+npm run test -w @recruit/api     # API tests (Vitest + Supertest, no DB needed)
+cd apps/ai-service && .venv/Scripts/python.exe -m pytest   # algorithm + API tests
+```
+
+Algorithm evaluation: build a manually reviewed sample dataset and measure
+precision/recall/F1 and ranking quality against human judgments (see
+`docs/testing/`).
+
+## Security notes
+
+- bcrypt password hashing (cost 12), short-lived access tokens +
+  rotating refresh tokens in httpOnly/Secure/SameSite cookies.
+- Zod validation on every input; parameterized queries via Sequelize.
+- Helmet, CORS allow-list, rate limiting on `/api`.
+- Role **and** resource-level authorization (e.g. only a company's
+  members may view its applicants).
+- Upload limits on resumes (type + size) when file uploads land (Phase 5).
+- Secrets only in env vars; AI service never exposed publicly.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
