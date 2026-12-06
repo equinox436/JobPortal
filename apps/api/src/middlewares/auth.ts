@@ -52,3 +52,21 @@ export function requireRole(...roles: UserRole[]) {
     next();
   };
 }
+
+/**
+ * Attaches req.user when a valid token is present, but never rejects —
+ * for endpoints with both public and personalized views (e.g. a job
+ * detail page that owners can also see in draft state).
+ */
+export function optionalAuth(req: Request, _res: Response, next: NextFunction): void {
+  const token = extractToken(req);
+  if (token) {
+    try {
+      const payload = verifyAccessToken(token);
+      req.user = { id: payload.sub, role: payload.role };
+    } catch {
+      // Invalid/expired token → stay anonymous (public access still allowed).
+    }
+  }
+  next();
+}

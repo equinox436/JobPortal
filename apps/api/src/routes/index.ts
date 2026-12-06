@@ -11,6 +11,7 @@ import notificationRoutes from '../modules/notifications/routes';
 import paymentRoutes from '../modules/payments/routes';
 import recommendationRoutes from '../modules/recommendations/routes';
 import resumeRoutes from '../modules/resumes/routes';
+import skillRoutes from '../modules/skills/routes';
 import subscriptionRoutes from '../modules/subscriptions/routes';
 import userRoutes from '../modules/users/routes';
 
@@ -33,6 +34,7 @@ routes.get('/health', (_req, res) => {
 
 routes.use('/auth', authRoutes);
 routes.use('/users', userRoutes);
+routes.use('/skills', skillRoutes);
 routes.use('/jobseekers', jobseekerRoutes);
 routes.use('/employers', employerRoutes);
 routes.use('/companies', companyRoutes);

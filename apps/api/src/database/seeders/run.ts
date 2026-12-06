@@ -1,4 +1,5 @@
 import { sequelize } from '../connection';
+import { seedAdminUser } from './002-admin-user';
 import { seedSkills } from './001-skills';
 
 /**
@@ -8,6 +9,7 @@ import { seedSkills } from './001-skills';
 async function run(): Promise<void> {
   await sequelize.authenticate();
   await seedSkills();
+  await seedAdminUser();
   await sequelize.close();
   console.log('Seeders completed');
 }

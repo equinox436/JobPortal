@@ -52,9 +52,19 @@ export async function teardownTestDatabase(): Promise<void> {
   await sequelize.close();
 }
 
-/** Hard-deletes all users between tests (paranoid soft-delete is bypassed). */
+/**
+ * Hard-deletes all users between tests (paranoid soft-delete is bypassed).
+ * CASCADE is required: sync() creates FKs from companies/profiles to users,
+ * which would otherwise block the TRUNCATE. Skills (reference data) are
+ * untouched — nothing referencing them is in the cascade chain.
+ */
 export async function resetUsers(): Promise<void> {
-  await sequelize.query('TRUNCATE TABLE users');
+  await sequelize.query('TRUNCATE TABLE users CASCADE');
+}
+
+/** Hard-deletes every Phase 4 table (users → companies → jobs → junctions). */
+export async function resetDatabase(): Promise<void> {
+  await sequelize.query('TRUNCATE TABLE users CASCADE');
 }
 
 /** Reads the Set-Cookie headers of an HTTP response (always an array at runtime). */

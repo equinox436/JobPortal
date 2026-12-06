@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import Link from 'next/link';
 import { describe, expect, it } from 'vitest';
 import { Button } from './button';
 
@@ -16,7 +17,7 @@ describe('Button', () => {
   it('renders as a child element with asChild', () => {
     render(
       <Button asChild>
-        <a href="/jobs">Browse jobs</a>
+        <Link href="/jobs">Browse jobs</Link>
       </Button>,
     );
     expect(screen.getByRole('link', { name: 'Browse jobs' })).toHaveAttribute('href', '/jobs');

@@ -86,7 +86,8 @@ Then, for everyone:
 ```bash
 docker compose up -d postgres       # start PostgreSQL
 npm run db:migrate -w @recruit/api  # apply migrations
-npm run db:seed -w @recruit/api     # seed the skills dictionary
+npm run db:seed -w @recruit/api     # seed skills dictionary + demo admin
+                                    # (admin@recruit.local / Admin123!)
 npm run dev                         # web :3000 · api :4000 · ai :8000
 ```
 
@@ -123,13 +124,18 @@ All endpoints live under `/api/v1` and return a standard envelope:
 | ----------------- | ------------------------------------------------------ |
 | Auth              | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` |
 | Users             | `GET/PATCH /users/me`                                  |
-| Jobseekers        | `GET/PUT /jobseekers/profile`                          |
-| Companies         | `POST /companies`, `POST /companies/:id/verify`        |
-| Jobs              | `GET /jobs` (search/filter), `POST /jobs`              |
+| Skills            | `GET /skills?q=` (shared dictionary)                   |
+| Jobseekers        | `GET/PUT /jobseekers/profile`, `PUT /jobseekers/profile/skills` |
+| Companies         | `GET/POST /companies`, `GET /companies/mine`, `GET/PATCH /companies/:id`, `POST /companies/:id/verify` |
+| Jobs              | `GET /jobs` (search/filters/pagination), `GET /jobs/mine`, `POST /jobs`, `GET/PATCH /jobs/:id`, `POST /jobs/:id/publish`, `POST /jobs/:id/close`, `DELETE /jobs/:id` |
 | Applications      | `POST /applications`, `PATCH /applications/:id/status` |
 | Interviews        | `POST /interviews`, `POST /interviews/:id/feedback`    |
 | Recommendations   | `GET /recommendations/jobs`, `GET /recommendations/candidates` |
 | Admin             | `GET /admin/dashboard` (admin role required)           |
+
+Visibility rules (Phase 4): public search returns only `published` jobs of
+`active` (verified) companies; drafts are visible to their owner/admin only;
+company moderation starts as `pending` until an admin verifies it.
 
 The AI service is **internal only** — every `/ai/*` request must carry the
 `X-Internal-API-Key` header; Express adds it when calling FastAPI.
@@ -171,8 +177,8 @@ applied → under_review → shortlisted → interview_scheduled
 | 1     | 1–2    | Research, requirements, use-case + ER diagrams           |
 | 2     | 3–4    | **Environment & scaffolding** ✓                         |
 | 3     | 5–6    | **Auth: register/login, JWT, RBAC, protected routes** ✓ |
-| 4     | 7–8    | **Core modules: profiles, companies, jobs, search ← you are here** |
-| 5     | 9–10   | ATS: resumes, applications, pipeline, interviews         |
+| 4     | 7–8    | **Core modules: profiles, companies, jobs, search** ✓   |
+| 5     | 9–10   | **ATS: resumes, applications, pipeline, interviews ← you are here** |
 | 6     | 11–12  | AI integration: matching, ranking, recommendations       |
 | 7     | 13     | Admin, notifications, analytics, subscriptions, payments |
 | 8     | 14–15  | Testing, security review, performance, bug fixing        |
