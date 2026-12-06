@@ -41,3 +41,13 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
 
   return body as T;
 }
+
+/**
+ * Absolute URL for an API path on the API origin — needed for browser
+ * navigations (resume downloads) where fetch's relative resolution would
+ * hit the Next.js server instead of Express.
+ */
+export function apiUrl(path: string): string {
+  const origin = API_BASE.replace(/\/api\/v1\/?$/, '');
+  return `${origin}${path.startsWith('/') ? path : `/${path}`}`;
+}

@@ -128,14 +128,24 @@ All endpoints live under `/api/v1` and return a standard envelope:
 | Jobseekers        | `GET/PUT /jobseekers/profile`, `PUT /jobseekers/profile/skills` |
 | Companies         | `GET/POST /companies`, `GET /companies/mine`, `GET/PATCH /companies/:id`, `POST /companies/:id/verify` |
 | Jobs              | `GET /jobs` (search/filters/pagination), `GET /jobs/mine`, `POST /jobs`, `GET/PATCH /jobs/:id`, `POST /jobs/:id/publish`, `POST /jobs/:id/close`, `DELETE /jobs/:id` |
-| Applications      | `POST /applications`, `PATCH /applications/:id/status` |
-| Interviews        | `POST /interviews`, `POST /interviews/:id/feedback`    |
+| Applications      | `POST /applications`, `GET /applications(/mine)`, `GET /applications/:id(/history)`, `PATCH /applications/:id/status` |
+| Interviews        | `GET /interviews`, `POST /interviews`, `PATCH /interviews/:id`, `POST /interviews/:id/feedback` |
+| Resumes           | `POST /resumes` (upload), `GET /resumes`, `GET /resumes/:id/download`, `DELETE /resumes/:id` |
 | Recommendations   | `GET /recommendations/jobs`, `GET /recommendations/candidates` |
 | Admin             | `GET /admin/dashboard` (admin role required)           |
 
 Visibility rules (Phase 4): public search returns only `published` jobs of
 `active` (verified) companies; drafts are visible to their owner/admin only;
 company moderation starts as `pending` until an admin verifies it.
+
+ATS rules (Phase 5): candidates see only their own applications/interviews;
+employers see applicants of their own company's jobs (404 for everyone
+else — existence is secret). Status moves are validated against
+`APPLICATION_STATUS_TRANSITIONS` and appended to
+`application_status_histories`; scheduling an interview advances
+`shortlisted → interview_scheduled`, recording feedback advances
+`interview_scheduled → interview_completed`. The matrix is forward-only —
+cancelling an interview does not rewind the pipeline.
 
 The AI service is **internal only** — every `/ai/*` request must carry the
 `X-Internal-API-Key` header; Express adds it when calling FastAPI.
@@ -178,8 +188,8 @@ applied → under_review → shortlisted → interview_scheduled
 | 2     | 3–4    | **Environment & scaffolding** ✓                         |
 | 3     | 5–6    | **Auth: register/login, JWT, RBAC, protected routes** ✓ |
 | 4     | 7–8    | **Core modules: profiles, companies, jobs, search** ✓   |
-| 5     | 9–10   | **ATS: resumes, applications, pipeline, interviews ← you are here** |
-| 6     | 11–12  | AI integration: matching, ranking, recommendations       |
+| 5     | 9–10   | **ATS: resumes, applications, pipeline, interviews** ✓ |
+| 6     | 11–12  | **AI integration: matching, ranking, recommendations ← you are here** |
 | 7     | 13     | Admin, notifications, analytics, subscriptions, payments |
 | 8     | 14–15  | Testing, security review, performance, bug fixing        |
 
@@ -204,7 +214,9 @@ precision/recall/F1 and ranking quality against human judgments (see
 - Helmet, CORS allow-list, rate limiting on `/api`.
 - Role **and** resource-level authorization (e.g. only a company's
   members may view its applicants).
-- Upload limits on resumes (type + size) when file uploads land (Phase 5).
+- Resume uploads restricted to PDF/DOC/DOCX ≤ 5 MB (multer size limit +
+  MIME fileFilter; stored outside the web root, downloaded through an
+  authenticated route).
 - Secrets only in env vars; AI service never exposed publicly.
 
 ## License

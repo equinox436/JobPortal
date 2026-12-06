@@ -7,6 +7,7 @@ import {
 } from 'sequelize';
 import { USER_ROLES, USER_STATUSES, type UserRole, type UserStatus } from '@recruit/shared-types';
 import { sequelize } from '../connection';
+import type { JobseekerProfile } from './jobseeker-profile';
 
 /**
  * Login/account record for every platform user (jobseeker, employer, admin).
@@ -17,8 +18,8 @@ import { sequelize } from '../connection';
  * attributes object. This is type-level only; runtime behavior is unchanged.
  */
 export class User extends Model<
-  InferAttributes<User, { omit: 'createdAt' | 'updatedAt' | 'deletedAt' }>,
-  InferCreationAttributes<User>
+  InferAttributes<User, { omit: 'createdAt' | 'updatedAt' | 'deletedAt' | 'profile' }>,
+  InferCreationAttributes<User, { omit: 'profile' }>
 > {
   declare id: CreationOptional<string>;
   declare email: string;
@@ -31,6 +32,8 @@ export class User extends Model<
   declare readonly createdAt: CreationOptional<Date>;
   declare readonly updatedAt: CreationOptional<Date>;
   declare deletedAt: CreationOptional<Date | null>;
+  /** Association (not an attribute) — populated when included in a query. */
+  declare profile?: JobseekerProfile | null;
 }
 
 User.init(

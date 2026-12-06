@@ -6,6 +6,7 @@ const navItems = [
   { label: 'Profile', href: '/jobseeker/profile' },
   { label: 'Resume', href: '/jobseeker/resume' },
   { label: 'Applications', href: '/jobseeker/applications' },
+  { label: 'Interviews', href: '/jobseeker/interviews' },
   { label: 'Saved Jobs', href: '/jobseeker/saved-jobs' },
   { label: 'Recommendations', href: '/jobseeker/recommendations' },
 ];

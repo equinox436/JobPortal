@@ -7,15 +7,31 @@
  * import, so every consumer (server, tests, seeders) gets them.
  */
 
+import { Application } from './application';
+import { ApplicationStatusHistory } from './application-status-history';
 import { Company } from './company';
+import { Interview } from './interview';
 import { Job } from './job';
 import { JobSkill } from './job-skill';
 import { JobseekerProfile } from './jobseeker-profile';
 import { JobseekerProfileSkill } from './jobseeker-profile-skill';
+import { Resume } from './resume';
 import { Skill } from './skill';
 import { User } from './user';
 
-export { Company, Job, JobSkill, JobseekerProfile, JobseekerProfileSkill, Skill, User };
+export {
+  Application,
+  ApplicationStatusHistory,
+  Company,
+  Interview,
+  Job,
+  JobSkill,
+  JobseekerProfile,
+  JobseekerProfileSkill,
+  Resume,
+  Skill,
+  User,
+};
 
 /** Declare cross-model associations here (called by server + tests). */
 export function associateModels(): void {
@@ -47,6 +63,27 @@ export function associateModels(): void {
     otherKey: 'profileId',
     as: 'profiles',
   });
+
+  // Resumes ↔ users
+  Resume.belongsTo(User, { foreignKey: 'userId', as: 'owner' });
+  User.hasMany(Resume, { foreignKey: 'userId', as: 'resumes' });
+
+  // Applications ↔ jobs / candidates / resumes
+  Application.belongsTo(Job, { foreignKey: 'jobId', as: 'job' });
+  Job.hasMany(Application, { foreignKey: 'jobId', as: 'applications' });
+  Application.belongsTo(User, { foreignKey: 'candidateId', as: 'candidate' });
+  User.hasMany(Application, { foreignKey: 'candidateId', as: 'applications' });
+  Application.belongsTo(Resume, { foreignKey: 'resumeId', as: 'resume' });
+  Resume.hasMany(Application, { foreignKey: 'resumeId', as: 'applications' });
+
+  // Application status audit trail
+  Application.hasMany(ApplicationStatusHistory, { foreignKey: 'applicationId', as: 'statusHistory' });
+  ApplicationStatusHistory.belongsTo(Application, { foreignKey: 'applicationId', as: 'application' });
+  ApplicationStatusHistory.belongsTo(User, { foreignKey: 'changedBy', as: 'changer' });
+
+  // Interviews ↔ applications (rounds)
+  Application.hasMany(Interview, { foreignKey: 'applicationId', as: 'interviews' });
+  Interview.belongsTo(Application, { foreignKey: 'applicationId', as: 'application' });
 }
 
 // Run on import: sequelize needs every association registered before

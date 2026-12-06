@@ -5,8 +5,8 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import type { UserRole } from '@recruit/shared-types';
-import { Company, Job, Skill, User } from '../../src/database/models';
+import type { ApplicationStatus, UserRole } from '@recruit/shared-types';
+import { Application, ApplicationStatusHistory, Company, Job, Resume, Skill, User } from '../../src/database/models';
 import { signAccessToken } from '../../src/utils/token';
 
 export interface TestUser {
@@ -86,4 +86,44 @@ export async function makeSkills(names: string[]): Promise<Skill[]> {
   return Skill.bulkCreate(
     names.map((name) => ({ name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-') })),
   );
+}
+
+/** Creates an application directly (with its initial audit entry). */
+export async function makeApplication(
+  job: Job,
+  candidate: TestUser,
+  overrides: Partial<{
+    status: ApplicationStatus;
+    coverLetter: string | null;
+    resumeId: string | null;
+  }> = {},
+): Promise<Application> {
+  const application = await Application.create({
+    jobId: job.id,
+    candidateId: candidate.id,
+    status: overrides.status ?? 'applied',
+    coverLetter: overrides.coverLetter ?? 'I would love to build this product with your team.',
+    resumeId: overrides.resumeId ?? null,
+  });
+  await ApplicationStatusHistory.create({
+    applicationId: application.id,
+    fromStatus: null,
+    toStatus: application.status,
+    changedBy: candidate.id,
+  });
+  return application;
+}
+
+/** Creates a resume row directly (no file on disk unless one is written too). */
+export async function makeResume(
+  owner: TestUser,
+  overrides: Partial<{ originalName: string; fileName: string; mimeType: string; size: number }> = {},
+): Promise<Resume> {
+  return Resume.create({
+    userId: owner.id,
+    originalName: overrides.originalName ?? 'candidate-cv.pdf',
+    fileName: overrides.fileName ?? `${randomUUID()}.pdf`,
+    mimeType: overrides.mimeType ?? 'application/pdf',
+    size: overrides.size ?? 2048,
+  });
 }

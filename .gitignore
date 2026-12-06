@@ -75,6 +75,9 @@ jspm_packages/
 web_modules/
 packages/*/node_modules/
 
+# ---------- Uploads (local resume storage) ----------
+apps/api/uploads/
+
 # ---------- JavaScript / TypeScript ----------
 .npm/
 .npmrc.local
