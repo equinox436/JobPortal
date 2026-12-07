@@ -23,6 +23,11 @@ const PDF_BYTES = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer
 beforeAll(async () => {
   await setupTestDatabase();
   await Skill.destroy({ where: {}, force: true });
+  // Tests and the dev server share UPLOAD_DIR on disk — start from a clean
+  // slate so leftovers from live smoke runs can't break file-count asserts.
+  for (const file of fs.readdirSync(UPLOAD_DIR)) {
+    fs.unlinkSync(path.join(UPLOAD_DIR, file));
+  }
 });
 
 afterAll(async () => {

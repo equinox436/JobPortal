@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, Building2, CheckCircle2, Eye, MapPin } from 'lucide-react';
-import type { ApplicationDTO, JobDTO, Paginated, ResumeDTO } from '@recruit/shared-types';
+import { ArrowLeft, Building2, CheckCircle2, Eye, MapPin, Sparkles } from 'lucide-react';
+import type { ApplicationDTO, JobDTO, JobMatchDTO, Paginated, ResumeDTO } from '@recruit/shared-types';
 import { ApplicationStatusBadge } from '@/components/applications/status-badge';
+import { BreakdownBar, ScorePill, SkillChips } from '@/components/match/score-parts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -39,6 +40,10 @@ export default function JobDetailPage() {
   const [resumes, setResumes] = useState<ResumeDTO[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [applyError, setApplyError] = useState<string | null>(null);
+
+  // AI compatibility score (jobseekers only — silently hidden for
+  // drafts/hidden jobs or when the AI service is unavailable).
+  const [match, setMatch] = useState<JobMatchDTO | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,6 +81,22 @@ export default function JobDetailPage() {
       cancelled = true;
     };
   }, [authLoading, user, params.id]);
+
+  // The "your match" score — jobseekers only, best-effort.
+  useEffect(() => {
+    if (!user || user.role !== 'jobseeker') return;
+    let cancelled = false;
+    apiFetch<JobMatchDTO>(`/jobs/${params.id}/match`)
+      .then((result) => {
+        if (!cancelled) setMatch(result);
+      })
+      .catch(() => {
+        if (!cancelled) setMatch(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, params.id]);
 
   async function openApply() {
     setApplyError(null);
@@ -307,7 +328,7 @@ export default function JobDetailPage() {
       </header>
 
       <div className="mt-6 grid gap-6 md:grid-cols-[1fr_260px]">
-        <Card>
+        <Card className="h-fit">
           <CardHeader>
             <CardTitle>About the role</CardTitle>
           </CardHeader>
@@ -318,12 +339,35 @@ export default function JobDetailPage() {
           </CardContent>
         </Card>
 
-        <Card className="h-fit">
-          <CardHeader>
-            <CardTitle>Apply</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">{renderApplyBody()}</CardContent>
-        </Card>
+        <div className="space-y-6">
+          {match && (
+            <Card className="h-fit">
+              <CardHeader className="flex-row items-center justify-between space-y-0">
+                <CardTitle className="flex items-center gap-1.5 text-base">
+                  <Sparkles className="h-4 w-4 text-primary" aria-hidden />
+                  Your match
+                </CardTitle>
+                <ScorePill score={match.score} />
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="space-y-2">
+                  <BreakdownBar label="Skills" value={match.breakdown.skills} />
+                  <BreakdownBar label="Experience" value={match.breakdown.experience} />
+                  <BreakdownBar label="Education" value={match.breakdown.education} />
+                </div>
+                <SkillChips skillMatch={match.skillMatch} />
+                <p className="text-xs text-muted-foreground">{match.explanation}</p>
+              </CardContent>
+            </Card>
+          )}
+
+          <Card className="h-fit">
+            <CardHeader>
+              <CardTitle>Apply</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">{renderApplyBody()}</CardContent>
+          </Card>
+        </div>
       </div>
     </main>
   );

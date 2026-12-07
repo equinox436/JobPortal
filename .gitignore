@@ -177,8 +177,6 @@ Makefile
 *.mdb
 *.opendb
 *.VC.db
-packages/
-!packages/build/
 artifacts/
 TestResults/
 .nuget/
@@ -303,7 +301,6 @@ data/processed/
 
 # ---------- Jupyter ----------
 .ipynb_checkpoints/
-profile/
 .prof/
 
 # ---------- Docker ----------

@@ -7,6 +7,7 @@ import {
 } from 'sequelize';
 import { EDUCATION_LEVELS, type EducationLevel } from '@recruit/shared-types';
 import { sequelize } from '../connection';
+import type { Skill } from './skill';
 
 /**
  * Structured profile of a jobseeker (one row per user). Created lazily on
@@ -16,8 +17,8 @@ import { sequelize } from '../connection';
  * from InferAttributes — see the note in models/user.ts.
  */
 export class JobseekerProfile extends Model<
-  InferAttributes<JobseekerProfile, { omit: 'createdAt' | 'updatedAt' | 'deletedAt' }>,
-  InferCreationAttributes<JobseekerProfile>
+  InferAttributes<JobseekerProfile, { omit: 'createdAt' | 'updatedAt' | 'deletedAt' | 'skills' }>,
+  InferCreationAttributes<JobseekerProfile, { omit: 'skills' }>
 > {
   declare id: CreationOptional<string>;
   declare userId: string;
@@ -31,6 +32,8 @@ export class JobseekerProfile extends Model<
   declare readonly createdAt: CreationOptional<Date>;
   declare readonly updatedAt: CreationOptional<Date>;
   declare deletedAt: CreationOptional<Date | null>;
+  /** Association (not an attribute) — populated when included in a query. */
+  declare skills?: Skill[];
 }
 
 JobseekerProfile.init(

@@ -7,6 +7,7 @@ import { AppError } from '../../utils/AppError';
 import { isUuid } from '../../utils/is-uuid';
 import * as jobService from './service';
 import { COMPANY_ATTRIBUTES } from './service';
+import * as recommendationService from '../recommendations/service';
 import type { CreateJobInput, JobSearchInput, UpdateJobInput } from './schemas';
 
 function viewerOf(req: Request): { id: string; role: string } {
@@ -88,6 +89,13 @@ export const detail = asyncHandler(async (req: Request, res: Response) => {
 
   const skills = (await jobService.skillsByJobIds([job.id])).get(job.id) ?? [];
   res.json({ success: true, data: jobService.toJobDTO(job, skills) });
+});
+
+/** GET /api/v1/jobs/:id/match — the caller's AI compatibility score. */
+export const match = asyncHandler(async (req: Request, res: Response) => {
+  const viewer = viewerOf(req);
+  const data = await recommendationService.matchJobFor(viewer, String(req.params.id));
+  res.json({ success: true, data });
 });
 
 /** PATCH /api/v1/jobs/:id — owner edits fields/skills. */

@@ -15,7 +15,11 @@ export function errorHandler(err: unknown, req: Request, res: Response, next: Ne
   const appError = err instanceof AppError ? err : null;
   const status = appError?.status ?? 500;
 
-  if (status >= 500) {
+  if (appError && status >= 500) {
+    // Deliberate server-side failure with a known cause (e.g. the AI
+    // service is down) — visible, but not an "unhandled" crash.
+    logger.warn({ err, method: req.method, path: req.originalUrl }, appError.message);
+  } else if (status >= 500) {
     logger.error({ err, method: req.method, path: req.originalUrl }, 'Unhandled server error');
   } else {
     logger.debug({ err, method: req.method, path: req.originalUrl }, 'Request failed');

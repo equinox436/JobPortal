@@ -127,7 +127,7 @@ All endpoints live under `/api/v1` and return a standard envelope:
 | Skills            | `GET /skills?q=` (shared dictionary)                   |
 | Jobseekers        | `GET/PUT /jobseekers/profile`, `PUT /jobseekers/profile/skills` |
 | Companies         | `GET/POST /companies`, `GET /companies/mine`, `GET/PATCH /companies/:id`, `POST /companies/:id/verify` |
-| Jobs              | `GET /jobs` (search/filters/pagination), `GET /jobs/mine`, `POST /jobs`, `GET/PATCH /jobs/:id`, `POST /jobs/:id/publish`, `POST /jobs/:id/close`, `DELETE /jobs/:id` |
+| Jobs              | `GET /jobs` (search/filters/pagination), `GET /jobs/mine`, `POST /jobs`, `GET/PATCH /jobs/:id`, `GET /jobs/:id/match`, `POST /jobs/:id/publish`, `POST /jobs/:id/close`, `DELETE /jobs/:id` |
 | Applications      | `POST /applications`, `GET /applications(/mine)`, `GET /applications/:id(/history)`, `PATCH /applications/:id/status` |
 | Interviews        | `GET /interviews`, `POST /interviews`, `PATCH /interviews/:id`, `POST /interviews/:id/feedback` |
 | Resumes           | `POST /resumes` (upload), `GET /resumes`, `GET /resumes/:id/download`, `DELETE /resumes/:id` |
@@ -146,6 +146,17 @@ else — existence is secret). Status moves are validated against
 `shortlisted → interview_scheduled`, recording feedback advances
 `interview_scheduled → interview_completed`. The matrix is forward-only —
 cancelling an interview does not rewind the pipeline.
+
+AI integration (Phase 6): Express is the API's only caller of the AI
+service — `GET /recommendations/jobs` scores published jobs against the
+caller's profile (already-applied jobs excluded),
+`GET /recommendations/candidates?jobId=` ranks a job's applicants
+(owner/admin only), and `GET /jobs/:id/match` explains a jobseeker's fit
+for one listing. Every response carries matched/missing skills, a
+per-criterion breakdown and an explanation. If FastAPI is unreachable the
+endpoints answer `503` rather than returning partial scores. Smart job
+alerts reuse the recommendation scorer; their delivery ships with
+notifications (Phase 7).
 
 The AI service is **internal only** — every `/ai/*` request must carry the
 `X-Internal-API-Key` header; Express adds it when calling FastAPI.
@@ -189,8 +200,8 @@ applied → under_review → shortlisted → interview_scheduled
 | 3     | 5–6    | **Auth: register/login, JWT, RBAC, protected routes** ✓ |
 | 4     | 7–8    | **Core modules: profiles, companies, jobs, search** ✓   |
 | 5     | 9–10   | **ATS: resumes, applications, pipeline, interviews** ✓ |
-| 6     | 11–12  | **AI integration: matching, ranking, recommendations ← you are here** |
-| 7     | 13     | Admin, notifications, analytics, subscriptions, payments |
+| 6     | 11–12  | **AI integration: matching, ranking, recommendations** ✓ |
+| 7     | 13     | **Admin, notifications, analytics, subscriptions, payments ← you are here** |
 | 8     | 14–15  | Testing, security review, performance, bug fixing        |
 
 ## Testing
