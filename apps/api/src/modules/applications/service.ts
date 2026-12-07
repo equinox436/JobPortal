@@ -17,6 +17,7 @@ import {
 } from '../../database/models';
 import type { UserRole } from '@recruit/shared-types';
 import { AppError } from '../../utils/AppError';
+import { notifySafe } from '../notifications/service';
 import type { CreateApplicationInput, ListApplicationsInput } from './schemas';
 
 /** Viewer identity used for scoping decisions. */
@@ -185,7 +186,18 @@ export async function createApplication(candidateId: string, input: CreateApplic
   });
 
   const fresh = await loadWithIncludes(application.id);
-  return toApplicationDTO(fresh!);
+  const dto = toApplicationDTO(fresh!);
+
+  // Notify the employer that a candidate applied (awaited, never throws).
+  await notifySafe({
+    userId: job.createdBy,
+    type: 'application_submitted',
+    title: `New application: ${job.title}`,
+    body: dto.candidate ? `${dto.candidate.name} applied to ${job.title}` : `A candidate applied to ${job.title}`,
+    link: `/employer/candidates`,
+  });
+
+  return dto;
 }
 
 /** The candidate's own applications, newest first. */
@@ -304,6 +316,17 @@ export async function updateStatus(
     fromStatus,
     toStatus,
     changedBy: viewer.id,
+  });
+
+  // Notify the candidate of the pipeline move (awaited, never throws).
+  // The status endpoint is employer/admin-only, so the viewer is never
+  // the candidate — no self-notification risk.
+  await notifySafe({
+    userId: app.candidateId,
+    type: 'application_status',
+    title: `Application ${toStatus.replace(/_/g, ' ')}`,
+    body: app.job ? `Your application for "${app.job.title}" moved to ${toStatus.replace(/_/g, ' ')}.` : null,
+    link: '/jobseeker/applications',
   });
 
   return toApplicationDTO(app);

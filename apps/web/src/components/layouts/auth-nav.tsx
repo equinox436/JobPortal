@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { NotificationBell } from '@/components/notifications/notification-bell';
 import { Button } from '@/components/ui/button';
 import { roleHome } from '@/lib/auth';
 import { useAuth } from '@/providers/auth-provider';
 
 /**
  * Session-aware header controls: login/register buttons when signed out,
- * name + logout when signed in. Rendered inside the server SiteHeader.
+ * bell + name + logout when signed in. Rendered inside the server SiteHeader.
  */
 export function AuthNav() {
   const { user, loading, logout } = useAuth();
@@ -33,6 +34,7 @@ export function AuthNav() {
 
   return (
     <div className="flex items-center gap-3">
+      <NotificationBell />
       <Link
         href={roleHome(user.role)}
         className="max-w-[10rem] truncate text-sm font-medium hover:text-primary"

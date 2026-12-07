@@ -118,6 +118,11 @@ export const publish = asyncHandler(async (req: Request, res: Response) => {
   await jobService.publishJob(job);
   const skills = (await jobService.skillsByJobIds([job.id])).get(job.id) ?? [];
 
+  // Smart job alerts: score the new listing against jobseeker profiles
+  // and notify the best fits. Fire-and-forget — a down AI service just
+  // means no alerts this time (never affects the publish response).
+  void recommendationService.alertAboutNewJob(job).catch(() => undefined);
+
   res.json({ success: true, data: jobService.toJobDTO(job, skills), message: 'Job published' });
 });
 

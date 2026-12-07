@@ -132,7 +132,11 @@ All endpoints live under `/api/v1` and return a standard envelope:
 | Interviews        | `GET /interviews`, `POST /interviews`, `PATCH /interviews/:id`, `POST /interviews/:id/feedback` |
 | Resumes           | `POST /resumes` (upload), `GET /resumes`, `GET /resumes/:id/download`, `DELETE /resumes/:id` |
 | Recommendations   | `GET /recommendations/jobs`, `GET /recommendations/candidates` |
-| Admin             | `GET /admin/dashboard` (admin role required)           |
+| Employers         | `GET /employers/analytics` (own company's hiring stats) |
+| Notifications     | `GET /notifications`, `PATCH /notifications/:id/read`, `PATCH /notifications/read-all` |
+| Subscriptions     | `GET /subscriptions/plans`, `GET /subscriptions/me`, `POST /subscriptions`, `POST /subscriptions/cancel` |
+| Payments          | `GET /payments`, `POST /payments/checkout`, `POST /payments/webhook`, `POST /payments/:id/confirm`, `GET /payments/:id/invoice`, `POST /payments/:id/refund` |
+| Admin             | `GET /admin/dashboard`, `GET /admin/users`, `PATCH /admin/users/:id/status`, `GET /admin/companies`, `GET /admin/jobs` (admin role required) |
 
 Visibility rules (Phase 4): public search returns only `published` jobs of
 `active` (verified) companies; drafts are visible to their owner/admin only;
@@ -154,9 +158,7 @@ caller's profile (already-applied jobs excluded),
 (owner/admin only), and `GET /jobs/:id/match` explains a jobseeker's fit
 for one listing. Every response carries matched/missing skills, a
 per-criterion breakdown and an explanation. If FastAPI is unreachable the
-endpoints answer `503` rather than returning partial scores. Smart job
-alerts reuse the recommendation scorer; their delivery ships with
-notifications (Phase 7).
+endpoints answer `503` rather than returning partial scores.
 
 The AI service is **internal only** — every `/ai/*` request must carry the
 `X-Internal-API-Key` header; Express adds it when calling FastAPI.
@@ -174,6 +176,21 @@ The AI service is **internal only** — every `/ai/*` request must carry the
 > information, never an automated hiring verdict. Every response includes
 > the matched/missing skills and a breakdown so both sides can inspect and
 > correct the underlying criteria. Final decisions stay with humans.
+
+Platform operations (Phase 7): the admin console exposes platform
+totals, the application funnel, a user directory with suspend/reactivate,
+the company verification queue (approve/reject), a job moderation list
+and an analytics view. Notifications are DB-backed with an unread badge
+in the header; event hooks (application submitted, stage moves,
+interview scheduled/feedback, company verified, payment confirmed) write
+notifications without ever breaking the action that triggered them.
+Smart job alerts (algorithm #5 delivery) fire when a job is published:
+Express scores up to 100 newest active profiles and notifies the best
+fits (score ≥ 70, top 20) — a down AI service just means no alerts.
+Billing is a mock gateway: `POST /payments/checkout` creates a pending
+payment, `POST /payments/webhook` (internal key) or the demo confirm
+button activates a 30-day Pro subscription idempotently, and the free
+plan caps concurrent published jobs at 10 (403 with an upgrade hint).
 
 ## Database
 
@@ -201,8 +218,8 @@ applied → under_review → shortlisted → interview_scheduled
 | 4     | 7–8    | **Core modules: profiles, companies, jobs, search** ✓   |
 | 5     | 9–10   | **ATS: resumes, applications, pipeline, interviews** ✓ |
 | 6     | 11–12  | **AI integration: matching, ranking, recommendations** ✓ |
-| 7     | 13     | **Admin, notifications, analytics, subscriptions, payments ← you are here** |
-| 8     | 14–15  | Testing, security review, performance, bug fixing        |
+| 7     | 13     | **Admin, notifications, analytics, subscriptions, payments** ✓ |
+| 8     | 14–15  | Testing, security review, performance, bug fixing ← you are here |
 
 ## Testing
 

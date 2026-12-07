@@ -11,6 +11,7 @@ import { canTransitionJobStatus } from '@recruit/shared-types';
 import { Company, Job, JobSkill, Skill } from '../../database/models';
 import { AppError } from '../../utils/AppError';
 import { isUuid } from '../../utils/is-uuid';
+import * as subscriptionService from '../subscriptions/service';
 import type { CreateJobInput, JobSearchInput, UpdateJobInput } from './schemas';
 
 /** Company columns needed for ownership checks + the embedded DTO summary. */
@@ -248,6 +249,17 @@ export async function publishJob(job: Job): Promise<Job> {
   const company = await Company.findByPk(job.companyId);
   if (!company || company.status !== 'active') {
     throw new AppError('Your company is pending admin verification', 403);
+  }
+
+  // Plan gate: the free plan caps concurrent published jobs (Pro is
+  // unlimited). The current job is not yet published, so it is not
+  // counted against the limit here.
+  const subscription = await subscriptionService.stateFor(job.companyId);
+  if (subscription.jobLimitRemaining !== null && subscription.jobLimitRemaining <= 0) {
+    throw new AppError(
+      `Free plan limit reached (${subscription.plan.jobLimit} published jobs) — upgrade to Pro to publish more`,
+      403,
+    );
   }
 
   job.status = 'published';

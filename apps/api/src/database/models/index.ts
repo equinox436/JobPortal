@@ -15,8 +15,11 @@ import { Job } from './job';
 import { JobSkill } from './job-skill';
 import { JobseekerProfile } from './jobseeker-profile';
 import { JobseekerProfileSkill } from './jobseeker-profile-skill';
+import { Notification } from './notification';
+import { Payment } from './payment';
 import { Resume } from './resume';
 import { Skill } from './skill';
+import { Subscription } from './subscription';
 import { User } from './user';
 
 export {
@@ -28,8 +31,11 @@ export {
   JobSkill,
   JobseekerProfile,
   JobseekerProfileSkill,
+  Notification,
+  Payment,
   Resume,
   Skill,
+  Subscription,
   User,
 };
 
@@ -84,6 +90,18 @@ export function associateModels(): void {
   // Interviews ↔ applications (rounds)
   Application.hasMany(Interview, { foreignKey: 'applicationId', as: 'interviews' });
   Interview.belongsTo(Application, { foreignKey: 'applicationId', as: 'application' });
+
+  // Notifications ↔ users
+  User.hasMany(Notification, { foreignKey: 'userId', as: 'notifications' });
+  Notification.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
+  // Billing ↔ companies / users
+  Company.hasMany(Subscription, { foreignKey: 'companyId', as: 'subscriptions' });
+  Subscription.belongsTo(Company, { foreignKey: 'companyId', as: 'company' });
+  Company.hasMany(Payment, { foreignKey: 'companyId', as: 'payments' });
+  Payment.belongsTo(Company, { foreignKey: 'companyId', as: 'company' });
+  User.hasMany(Payment, { foreignKey: 'userId', as: 'payments' });
+  Payment.belongsTo(User, { foreignKey: 'userId', as: 'payer' });
 }
 
 // Run on import: sequelize needs every association registered before

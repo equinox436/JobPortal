@@ -60,6 +60,15 @@ export interface AiRankedCandidate {
   explanation: string;
 }
 
+/** One candidate scored against a single job (smart alerts). */
+export interface AiMatchedCandidate {
+  candidateId: string;
+  score: number;
+  skillMatch: SkillMatchDTO;
+  breakdown: MatchBreakdownDTO;
+  explanation: string;
+}
+
 interface RawSkillMatch {
   score: number;
   matched_skills: string[];
@@ -92,6 +101,16 @@ interface RawMatchResponse {
   skill_match: RawSkillMatch;
   breakdown: RawBreakdown;
   explanation: string;
+}
+
+interface RawMatchCandidatesResponse {
+  matches: Array<{
+    candidate_id: string | null;
+    score: number;
+    skill_match: RawSkillMatch;
+    breakdown: RawBreakdown;
+    explanation: string;
+  }>;
 }
 
 function toSkillMatch(raw: RawSkillMatch): SkillMatchDTO {
@@ -138,6 +157,23 @@ export const aiClient = {
       breakdown: toBreakdown(raw.breakdown),
       explanation: raw.explanation,
     };
+  },
+
+  /** A whole set of candidates scored against one job (smart alerts). */
+  async matchCandidates(
+    job: AiJobProfile,
+    candidates: AiCandidateProfile[],
+  ): Promise<AiMatchedCandidate[]> {
+    const raw = await postAi<RawMatchCandidatesResponse>('/ai/match/candidates', { job, candidates });
+    return raw.matches
+      .filter((item) => item.candidate_id !== null)
+      .map((item) => ({
+        candidateId: item.candidate_id as string,
+        score: item.score,
+        skillMatch: toSkillMatch(item.skill_match),
+        breakdown: toBreakdown(item.breakdown),
+        explanation: item.explanation,
+      }));
   },
 
   /** Content-based job recommendations, best fit first. */

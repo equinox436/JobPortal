@@ -30,6 +30,7 @@ import { aiClient, type AiCandidateProfile, type AiJobProfile } from '../../serv
 import { AppError } from '../../utils/AppError';
 import { isUuid } from '../../utils/is-uuid';
 import * as jobService from '../jobs/service';
+import { notifyLater } from '../notifications/service';
 
 /** experienceLevel → years the scoring algorithm treats as the floor. */
 const MIN_EXPERIENCE_YEARS: Record<ExperienceLevel, number> = {
@@ -247,4 +248,54 @@ export async function matchJobFor(viewer: { id: string }, jobId: string): Promis
     jobService.skillsByJobIds([job.id]),
   ]);
   return aiClient.matchJob(toAiJob(job, skillsByJob.get(job.id) ?? []), candidate);
+}
+
+/** Smart alerts only fire for genuinely strong fits. */
+export const SMART_ALERT_THRESHOLD = 70;
+/** …and never spam: best 20 fits per published job. */
+const SMART_ALERT_MAX = 20;
+/** Bounded profile scan per publish (newest profiles first). */
+const SMART_ALERT_PROFILE_POOL = 100;
+
+/**
+ * Smart job alerts (algorithm #5 delivery, Phase 7): when a job is
+ * published, score it against existing jobseeker profiles and notify
+ * the best fits (score ≥ SMART_ALERT_THRESHOLD, capped). Called fire-
+ * and-forget from the publish hook — a down AI service or empty pool
+ * just means no alerts that time (logged, never thrown to the client).
+ */
+export async function alertAboutNewJob(job: Job): Promise<number> {
+  const skillsByJob = await jobService.skillsByJobIds([job.id]);
+  const aiJob = toAiJob(job, skillsByJob.get(job.id) ?? []);
+
+  const profiles = await JobseekerProfile.findAll({
+    include: [
+      { model: Skill, as: 'skills', attributes: ['name'] },
+      { model: User, as: 'user', attributes: ['id', 'status'], required: true },
+    ],
+    order: [['createdAt', 'DESC']] as Order,
+    limit: SMART_ALERT_PROFILE_POOL,
+  });
+
+  const candidates = profiles
+    .filter((profile) => profile.user?.status === 'active' && (profile.skills?.length ?? 0) > 0)
+    .map((profile) => toAiCandidate(profile.userId, profile));
+  if (candidates.length === 0) return 0;
+
+  const matches = await aiClient.matchCandidates(aiJob, candidates);
+  const best = matches
+    .filter((match) => match.score >= SMART_ALERT_THRESHOLD)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, SMART_ALERT_MAX);
+
+  for (const match of best) {
+    notifyLater({
+      userId: match.candidateId,
+      type: 'job_match',
+      title: `New job match: ${job.title}`,
+      body: `${Math.round(match.score)}% fit — ${match.explanation}`,
+      link: `/jobs/${job.id}`,
+    });
+  }
+  return best.length;
 }

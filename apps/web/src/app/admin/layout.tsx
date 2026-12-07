@@ -6,7 +6,6 @@ const navItems = [
   { label: 'Users', href: '/admin/users' },
   { label: 'Companies', href: '/admin/companies' },
   { label: 'Jobs', href: '/admin/jobs' },
-  { label: 'Reports', href: '/admin/reports' },
   { label: 'Analytics', href: '/admin/analytics' },
 ];
 

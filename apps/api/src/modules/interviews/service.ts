@@ -10,6 +10,7 @@ import {
 } from '../../database/models';
 import { AppError } from '../../utils/AppError';
 import * as applicationService from '../applications/service';
+import { notifySafe } from '../notifications/service';
 import type { ListInterviewsInput, ScheduleInterviewInput, UpdateInterviewInput, InterviewFeedbackInput } from './schemas';
 
 /** Viewer identity used for scoping decisions. */
@@ -135,6 +136,15 @@ export async function schedule(viewer: Viewer, input: ScheduleInterviewInput): P
     await applicationService.recordTransition(app.id, 'shortlisted', 'interview_scheduled', viewer.id);
   }
 
+  // Tell the candidate an interview was booked (awaited, never throws).
+  await notifySafe({
+    userId: app.candidateId,
+    type: 'interview_scheduled',
+    title: `Interview scheduled: ${app.job?.title ?? 'your application'}`,
+    body: `${input.type} interview on ${input.scheduledAt.toISOString()}${input.location ? ` — ${input.location}` : ''}`,
+    link: '/jobseeker/applications',
+  });
+
   const fresh = await Interview.findByPk(interview.id, { include: applicationInclude() });
   return toInterviewDTO(fresh!);
 }
@@ -234,6 +244,17 @@ export async function feedback(
       'interview_completed',
       viewer.id,
     );
+  }
+
+  // Tell the candidate the result was recorded (awaited, never throws).
+  if (application) {
+    await notifySafe({
+      userId: application.candidateId,
+      type: 'interview_feedback',
+      title: `Interview result: ${input.result}`,
+      body: input.feedback ?? 'The interviewer recorded a result for your interview.',
+      link: '/jobseeker/applications',
+    });
   }
 
   const fresh = await Interview.findByPk(interview.id, { include: applicationInclude() });

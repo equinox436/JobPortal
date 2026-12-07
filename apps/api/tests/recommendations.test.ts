@@ -29,6 +29,7 @@ import { resetDatabase, setupTestDatabase, teardownTestDatabase } from './helper
 vi.mock('../src/services/ai-client', () => ({
   aiClient: {
     matchJob: vi.fn(),
+    matchCandidates: vi.fn(),
     recommendJobs: vi.fn(),
     rankCandidates: vi.fn(),
   },

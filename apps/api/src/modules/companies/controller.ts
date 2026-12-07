@@ -5,6 +5,7 @@ import { Company } from '../../database/models';
 import { asyncHandler } from '../../utils/async-handler';
 import { AppError } from '../../utils/AppError';
 import { isUuid } from '../../utils/is-uuid';
+import { notifySafe } from '../notifications/service';
 import * as companyService from './service';
 import type { CreateCompanyInput, ListCompaniesInput, UpdateCompanyInput } from './schemas';
 
@@ -101,6 +102,15 @@ export const verify = asyncHandler(async (req: Request, res: Response) => {
 
   company.status = 'active';
   await company.save();
+
+  // Tell the owner their company was approved (awaited, never throws).
+  await notifySafe({
+    userId: company.createdBy,
+    type: 'company_verified',
+    title: `Company verified: ${company.name}`,
+    body: 'Your company is approved — you can publish jobs now.',
+    link: '/employer/dashboard',
+  });
 
   res.json({ success: true, data: companyService.toCompanyDTO(company), message: 'Company verified' });
 });

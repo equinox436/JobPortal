@@ -184,7 +184,7 @@ describe('role-based access control', () => {
     const register = await request(app).post('/api/v1/auth/register').send(REGISTER);
     const access = getCookie(setCookiesOf(register.headers), 'accessToken');
 
-    const res = await request(app).get('/api/v1/admin').set('Cookie', `accessToken=${access}`);
+    const res = await request(app).get('/api/v1/admin/dashboard').set('Cookie', `accessToken=${access}`);
     expect(res.status).toBe(403);
   });
 
@@ -201,7 +201,7 @@ describe('role-based access control', () => {
     expect(login.status).toBe(200);
 
     const access = getCookie(setCookiesOf(login.headers), 'accessToken');
-    const res = await request(app).get('/api/v1/admin').set('Cookie', `accessToken=${access}`);
-    expect(res.status).toBe(501); // module stub — passes RBAC, not yet implemented
+    const res = await request(app).get('/api/v1/admin/dashboard').set('Cookie', `accessToken=${access}`);
+    expect(res.status).toBe(200); // real admin endpoint (Phase 7) — passes RBAC
   });
 });

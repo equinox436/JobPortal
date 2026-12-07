@@ -1,18 +1,21 @@
 import { Router } from 'express';
+import { requireAuth, requireRole } from '../../middlewares/auth';
+import * as controller from './controller';
 
 const router = Router();
 
 /**
- * Employers module — Phase 4.
+ * Employers module — Phase 4 planned (team invitations, company
+ * shortcuts); Phase 7 added analytics:
  *
- * Planned endpoints:
+ *   GET /api/v1/employers/analytics   hiring stats for the own company
+ *
+ * Planned (not yet implemented):
  *   GET   /api/v1/employers/me
- *   GET   /api/v1/employers/companies          companies this user belongs to
- *   POST  /api/v1/employers/invitations        invite a team member
+ *   GET   /api/v1/employers/companies
+ *   POST  /api/v1/employers/invitations
  *   POST  /api/v1/employers/invitations/accept
  */
-router.get('/', (_req, res) => {
-  res.status(501).json({ success: false, message: 'employers module not implemented yet (Phase 4)' });
-});
+router.get('/analytics', requireAuth, requireRole('employer'), controller.analytics);
 
 export default router;

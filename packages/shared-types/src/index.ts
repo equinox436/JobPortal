@@ -12,5 +12,8 @@ export * from './application';
 export * from './resume';
 export * from './interview';
 export * from './recommendation';
+export * from './notification';
+export * from './billing';
+export * from './analytics';
 export * from './api';
 export * from './user';
