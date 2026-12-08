@@ -1,0 +1,434 @@
+{
+  "meta": {
+    "version": 1,
+    "reviewed_on": "2026-12-08",
+    "reviewer": "manual review (single reviewer)",
+    "description": "Hand-labeled sample for evaluating the five initial algorithms. Grades are human relevance judgments: skill cases label which required skills the candidate genuinely possesses (fuzzy variants count when a reviewer would read them as the same skill); ranking/recommendation cases grade fit 0-3 (0 irrelevant, 1 weak, 2 strong, 3 ideal). Labels are decision-support quality judgments, never hiring verdicts."
+  },
+  "skill_cases": [
+    {
+      "id": "exact-partial",
+      "required": ["Python", "Django", "PostgreSQL", "REST API"],
+      "candidate": ["Python", "Django", "PostgreSQL", "React"],
+      "human_matched": ["Python", "Django", "PostgreSQL"]
+    },
+    {
+      "id": "normalized-variants",
+      "required": ["REST API", "Node.js"],
+      "candidate": ["rest-api", "nodejs"],
+      "human_matched": ["REST API", "Node.js"]
+    },
+    {
+      "id": "react-native-near-miss",
+      "required": ["React"],
+      "candidate": ["React Native"],
+      "human_matched": []
+    },
+    {
+      "id": "csharp-vs-c",
+      "required": ["C#"],
+      "candidate": ["C"],
+      "human_matched": []
+    },
+    {
+      "id": "postgres-alias",
+      "required": ["PostgreSQL"],
+      "candidate": ["Postgres"],
+      "human_matched": ["PostgreSQL"]
+    },
+    {
+      "id": "nodejs-variant",
+      "required": ["Node.js"],
+      "candidate": ["NodeJS"],
+      "human_matched": ["Node.js"]
+    },
+    {
+      "id": "empty-candidate",
+      "required": ["Python", "SQL"],
+      "candidate": [],
+      "human_matched": []
+    },
+    {
+      "id": "ts-abbreviation",
+      "required": ["TypeScript"],
+      "candidate": ["TS"],
+      "human_matched": ["TypeScript"]
+    },
+    {
+      "id": "docker-vs-kubernetes",
+      "required": ["Docker"],
+      "candidate": ["Kubernetes"],
+      "human_matched": []
+    },
+    {
+      "id": "gitlab-spaced-variant",
+      "required": ["CI/CD", "GitLab"],
+      "candidate": ["ci-cd", "git lab"],
+      "human_matched": ["CI/CD", "GitLab"]
+    },
+    {
+      "id": "javascript-typo",
+      "required": ["JavaScript"],
+      "candidate": ["Javscript"],
+      "human_matched": ["JavaScript"]
+    }
+  ],
+  "ranking_scenarios": [
+    {
+      "id": "senior-backend",
+      "note": "Clean ordering: skill overlap dominates, then experience/education.",
+      "job": {
+        "id": "eval-backend-senior",
+        "title": "Senior Backend Engineer",
+        "required_skills": ["Python", "Django", "PostgreSQL", "REST API"],
+        "min_experience_years": 5,
+        "required_education": "bachelor",
+        "location": "Kathmandu",
+        "remote_ok": false
+      },
+      "candidates": [
+        {
+          "profile": {
+            "id": "c1",
+            "skills": ["Python", "Django", "PostgreSQL", "REST API"],
+            "experience_years": 6,
+            "education": "bachelor",
+            "preferred_locations": ["Kathmandu"]
+          },
+          "human_grade": 3
+        },
+        {
+          "profile": {
+            "id": "c2",
+            "skills": ["Python", "Django", "PostgreSQL", "REST API"],
+            "experience_years": 3,
+            "education": "diploma"
+          },
+          "human_grade": 2
+        },
+        {
+          "profile": {
+            "id": "c3",
+            "skills": ["GraphQL", "Docker"],
+            "experience_years": 6,
+            "education": "master"
+          },
+          "human_grade": 1
+        },
+        {
+          "profile": {
+            "id": "c4",
+            "skills": ["Figma", "UI/UX Design"],
+            "experience_years": 0,
+            "education": "secondary"
+          },
+          "human_grade": 0
+        },
+        {
+          "profile": {
+            "id": "c5",
+            "skills": ["Python", "Django", "PostgreSQL", "REST API"],
+            "experience_years": 8,
+            "education": "master",
+            "preferred_locations": ["Kathmandu"]
+          },
+          "human_grade": 3
+        }
+      ]
+    },
+    {
+      "id": "frontend-mixed",
+      "note": "Partial-skill candidates graded below full-skill ones at equal experience.",
+      "job": {
+        "id": "eval-frontend",
+        "title": "Frontend Developer",
+        "required_skills": ["React", "TypeScript", "CSS"],
+        "min_experience_years": 2,
+        "required_education": null,
+        "location": "Remote",
+        "remote_ok": true
+      },
+      "candidates": [
+        {
+          "profile": {
+            "id": "f1",
+            "skills": ["React", "TypeScript", "CSS"],
+            "experience_years": 3
+          },
+          "human_grade": 3
+        },
+        {
+          "profile": {
+            "id": "f2",
+            "skills": ["React"],
+            "experience_years": 4
+          },
+          "human_grade": 1
+        },
+        {
+          "profile": {
+            "id": "f3",
+            "skills": ["React", "TypeScript"],
+            "experience_years": 2
+          },
+          "human_grade": 2
+        },
+        {
+          "profile": {
+            "id": "f4",
+            "skills": ["Vue", "Angular"],
+            "experience_years": 5
+          },
+          "human_grade": 0
+        },
+        {
+          "profile": {
+            "id": "f5",
+            "skills": ["React", "CSS"],
+            "experience_years": 1
+          },
+          "human_grade": 1
+        }
+      ]
+    },
+    {
+      "id": "junior-overqualification",
+      "note": "Known limitation case: j2 is overqualified for a junior role; a reviewer deprioritizes candidates who would not accept the level, but the algorithm caps experience contribution at 100%.",
+      "job": {
+        "id": "eval-frontend-junior",
+        "title": "Junior Frontend Developer",
+        "required_skills": ["HTML", "CSS", "JavaScript"],
+        "min_experience_years": 1,
+        "required_education": "bachelor",
+        "location": "Austin",
+        "remote_ok": false
+      },
+      "candidates": [
+        {
+          "profile": {
+            "id": "j1",
+            "skills": ["HTML", "CSS", "JavaScript"],
+            "experience_years": 1,
+            "education": "bachelor"
+          },
+          "human_grade": 3
+        },
+        {
+          "profile": {
+            "id": "j2",
+            "skills": ["HTML", "CSS", "JavaScript", "React", "TypeScript"],
+            "experience_years": 12,
+            "education": "master"
+          },
+          "human_grade": 1
+        },
+        {
+          "profile": {
+            "id": "j3",
+            "skills": ["HTML", "CSS"],
+            "experience_years": 0
+          },
+          "human_grade": 0
+        }
+      ]
+    }
+  ],
+  "recommendation_scenarios": [
+    {
+      "id": "python-dev-kathmandu",
+      "note": "Location-fit and level-fit both matter; rec-7 has perfect skills but needs 10 years.",
+      "candidate": {
+        "id": "eval-py-dev",
+        "skills": ["Python", "Django", "PostgreSQL", "REST API"],
+        "experience_years": 4,
+        "education": "bachelor",
+        "preferred_locations": ["Kathmandu"],
+        "desired_titles": ["Backend Engineer", "Python Developer"]
+      },
+      "jobs": [
+        {
+          "job": {
+            "id": "rec-1",
+            "title": "Backend Engineer (Python)",
+            "required_skills": ["Python", "Django"],
+            "min_experience_years": 5,
+            "required_education": "bachelor",
+            "location": "Kathmandu",
+            "remote_ok": false
+          },
+          "human_grade": 3
+        },
+        {
+          "job": {
+            "id": "rec-2",
+            "title": "Django API Developer",
+            "required_skills": ["Python", "Django"],
+            "min_experience_years": 6,
+            "required_education": "bachelor",
+            "location": "Pokhara",
+            "remote_ok": false
+          },
+          "human_grade": 2
+        },
+        {
+          "job": {
+            "id": "rec-3",
+            "title": "Fullstack Engineer",
+            "required_skills": ["Python", "React"],
+            "min_experience_years": 3,
+            "required_education": "bachelor",
+            "location": "Kathmandu",
+            "remote_ok": false
+          },
+          "human_grade": 2
+        },
+        {
+          "job": {
+            "id": "rec-4",
+            "title": "Data Engineer",
+            "required_skills": ["Python", "Spark", "Kafka"],
+            "min_experience_years": 3,
+            "required_education": "bachelor",
+            "location": "Kathmandu",
+            "remote_ok": false
+          },
+          "human_grade": 1
+        },
+        {
+          "job": {
+            "id": "rec-5",
+            "title": "React Developer",
+            "required_skills": ["React", "TypeScript"],
+            "min_experience_years": 2,
+            "required_education": null,
+            "location": "Remote",
+            "remote_ok": true
+          },
+          "human_grade": 0
+        },
+        {
+          "job": {
+            "id": "rec-6",
+            "title": "Platform Engineer",
+            "required_skills": ["Kubernetes", "AWS"],
+            "min_experience_years": 3,
+            "required_education": "bachelor",
+            "location": "Kathmandu",
+            "remote_ok": false
+          },
+          "human_grade": 0
+        },
+        {
+          "job": {
+            "id": "rec-7",
+            "title": "Senior Python Engineer",
+            "required_skills": ["Python"],
+            "min_experience_years": 10,
+            "required_education": "bachelor",
+            "location": "Kathmandu",
+            "remote_ok": false
+          },
+          "human_grade": 1
+        },
+        {
+          "job": {
+            "id": "rec-8",
+            "title": "Machine Learning Engineer",
+            "required_skills": ["Python", "TensorFlow"],
+            "min_experience_years": 3,
+            "required_education": "bachelor",
+            "location": "Kathmandu",
+            "remote_ok": false
+          },
+          "human_grade": 1
+        }
+      ]
+    },
+    {
+      "id": "ui-designer-remote",
+      "note": "Remote preference earns the location bonus; rr-4/rr-5 sit exactly at the alert threshold.",
+      "candidate": {
+        "id": "eval-designer",
+        "skills": ["Figma", "CSS", "Sketch"],
+        "experience_years": 5,
+        "education": null,
+        "preferred_locations": ["Remote"],
+        "desired_titles": ["Product Designer"]
+      },
+      "jobs": [
+        {
+          "job": {
+            "id": "rr-1",
+            "title": "Product Designer",
+            "required_skills": ["Figma", "CSS"],
+            "min_experience_years": 2,
+            "required_education": null,
+            "location": "Remote",
+            "remote_ok": true
+          },
+          "human_grade": 3
+        },
+        {
+          "job": {
+            "id": "rr-2",
+            "title": "UI Designer",
+            "required_skills": ["Figma", "Sketch"],
+            "min_experience_years": 2,
+            "required_education": null,
+            "location": "London",
+            "remote_ok": false
+          },
+          "human_grade": 2
+        },
+        {
+          "job": {
+            "id": "rr-3",
+            "title": "Frontend Engineer",
+            "required_skills": ["React", "TypeScript"],
+            "min_experience_years": 2,
+            "required_education": null,
+            "location": "Remote",
+            "remote_ok": true
+          },
+          "human_grade": 0
+        },
+        {
+          "job": {
+            "id": "rr-4",
+            "title": "UX Researcher",
+            "required_skills": ["User Research", "Figma"],
+            "min_experience_years": 3,
+            "required_education": null,
+            "location": "Remote",
+            "remote_ok": true
+          },
+          "human_grade": 1
+        },
+        {
+          "job": {
+            "id": "rr-5",
+            "title": "Visual Designer",
+            "required_skills": ["CSS", "Illustrator"],
+            "min_experience_years": 2,
+            "required_education": null,
+            "location": "Remote",
+            "remote_ok": true
+          },
+          "human_grade": 1
+        },
+        {
+          "job": {
+            "id": "rr-6",
+            "title": "Senior Product Designer",
+            "required_skills": ["Figma", "CSS", "Sketch"],
+            "min_experience_years": 4,
+            "required_education": null,
+            "location": "Remote",
+            "remote_ok": true
+          },
+          "human_grade": 3
+        }
+      ]
+    }
+  ]
+}

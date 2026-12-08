@@ -192,6 +192,20 @@ payment, `POST /payments/webhook` (internal key) or the demo confirm
 button activates a 30-day Pro subscription idempotently, and the free
 plan caps concurrent published jobs at 10 (403 with an upgrade hint).
 
+Hardening & quality (Phase 8): a full security review produced
+`docs/security/README.md` (threat model, verified controls, dependency
+audit posture) plus real fixes — framework errors (oversized/malformed
+JSON) now surface as 413/400 instead of 500, the global rate limiter
+runs before body parsing, the web app sends a security-header set incl.
+a production CSP, and zod was migrated v3 → v4.6.7 (runtime advisory
+fixed). `tests/security.test.ts` locks all of it in: helmet headers,
+cookie flags, payload limits, error hygiene and both rate limiters
+(`FORCE_RATE_LIMIT` opts tests back in). The algorithm evaluation
+harness measures all five initial algorithms against a hand-labeled
+dataset with frozen regression gates, and a seeded benchmark (1,600
+jobs · 7,881 applications) shows every reviewed endpoint under 32 ms
+p95 — see `docs/testing/`.
+
 ## Database
 
 UUID primary keys, foreign keys, indexes on searched fields, `created_at`
@@ -219,7 +233,7 @@ applied → under_review → shortlisted → interview_scheduled
 | 5     | 9–10   | **ATS: resumes, applications, pipeline, interviews** ✓ |
 | 6     | 11–12  | **AI integration: matching, ranking, recommendations** ✓ |
 | 7     | 13     | **Admin, notifications, analytics, subscriptions, payments** ✓ |
-| 8     | 14–15  | Testing, security review, performance, bug fixing ← you are here |
+| 8     | 14–15  | **Testing, security review, performance, bug fixing** ✓ |
 
 ## Testing
 
@@ -230,16 +244,25 @@ npm run test -w @recruit/api     # API tests (Vitest + Supertest; needs Postgres
 cd apps/ai-service && .venv/Scripts/python.exe -m pytest   # algorithm + API tests
 ```
 
-Algorithm evaluation: build a manually reviewed sample dataset and measure
-precision/recall/F1 and ranking quality against human judgments (see
-`docs/testing/`).
+Suite sizes: 187 API tests (including a dedicated security suite —
+headers, cookies, payload limits, rate limiting), 3 web component tests
+and 22 pytest tests. Details live in `docs/testing/`: the generated
+algorithm evaluation (precision/recall/F1, NDCG@5 and MRR against a
+hand-labeled dataset, each metric behind a frozen regression gate) and
+the performance review (N+1/index audit plus a seeded benchmark).
+Security controls and the dependency audit posture are documented in
+`docs/security/`.
 
 ## Security notes
 
 - bcrypt password hashing (cost 12), short-lived access tokens +
   rotating refresh tokens in httpOnly/Secure/SameSite cookies.
 - Zod validation on every input; parameterized queries via Sequelize.
-- Helmet, CORS allow-list, rate limiting on `/api`.
+- Helmet, CORS allow-list, global + credential rate limiting (300 / 30
+  per 15 min) — all enforced by `tests/security.test.ts`.
+- Web security headers incl. a production CSP (`next.config.ts`); the
+  full threat model and dependency audit posture live in
+  `docs/security/README.md`.
 - Role **and** resource-level authorization (e.g. only a company's
   members may view its applicants).
 - Resume uploads restricted to PDF/DOC/DOCX ≤ 5 MB (multer size limit +

@@ -25,11 +25,11 @@ export function createApp(): Express {
       credentials: true, // allows the cookie-based JWT flow
     }),
   );
-  app.use(express.json({ limit: '1mb' }));
-  app.use(express.urlencoded({ extended: true }));
-  app.use(cookieParser());
 
-  // Global rate limit — per-route limits (e.g. login) are added in Phase 3.
+  // Global rate limit — placed BEFORE body parsing so abusive payloads are
+  // throttled before we read them. Per-route limits (e.g. login) live with
+  // the auth routes. Tests skip it (suites fire thousands of requests from
+  // one IP) unless FORCE_RATE_LIMIT=true opts back in for the security suite.
   app.use(
     '/api',
     rateLimit({
@@ -37,9 +37,13 @@ export function createApp(): Express {
       max: 300,
       standardHeaders: true,
       legacyHeaders: false,
-      skip: () => config.isTest,
+      skip: () => config.isTest && process.env.FORCE_RATE_LIMIT !== 'true',
     }),
   );
+
+  app.use(express.json({ limit: '1mb' }));
+  app.use(express.urlencoded({ extended: true }));
+  app.use(cookieParser());
 
   app.use('/api/v1', routes);
 

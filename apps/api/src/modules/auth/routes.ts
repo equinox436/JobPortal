@@ -15,7 +15,9 @@ const credentialLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { success: false, message: 'Too many attempts, please try again later' },
-  skip: () => config.isTest,
+  // Skipped in tests (suites hammer auth constantly) unless the security
+  // suite opts in with FORCE_RATE_LIMIT=true.
+  skip: () => config.isTest && process.env.FORCE_RATE_LIMIT !== 'true',
 });
 
 /**

@@ -9,9 +9,7 @@ export const registerSchema = z.object({
     .string()
     .min(constants.passwordMinLength, `Password must be at least ${constants.passwordMinLength} characters`)
     .max(128),
-  role: z.enum(['jobseeker', 'employer'], {
-    errorMap: () => ({ message: 'Role must be jobseeker or employer' }),
-  }),
+  role: z.enum(['jobseeker', 'employer'], 'Role must be jobseeker or employer'),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
