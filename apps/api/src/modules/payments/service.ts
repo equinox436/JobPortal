@@ -22,6 +22,7 @@ import type {
 } from '@recruit/shared-types';
 import { findPlan } from '@recruit/shared-types';
 import { Op, UniqueConstraintError, type WhereOptions } from 'sequelize';
+import { sequelize } from '../../database/connection';
 import { Company, Payment } from '../../database/models';
 import { AppError } from '../../utils/AppError';
 import { isUuid } from '../../utils/is-uuid';
@@ -103,18 +104,27 @@ export async function confirm(
 
   const finalReference = reference ?? `DEMO-${payment.id.slice(0, 8).toUpperCase()}`;
   try {
-    const [updated] = await Payment.update(
-      { status: 'paid', reference: finalReference, paidAt: new Date() },
-      { where: { id: paymentId, status: 'pending' } },
-    );
-    if (updated === 0) return toPaymentDTO((await Payment.findByPk(paymentId))!); // lost the race
+    // One transaction: the paid transition and the plan activation either
+    // both commit or both roll back — a crash in between can no longer
+    // leave a paid payment without its subscription (or vice versa).
+    // The conditional UPDATE inside the transaction keeps idempotency: a
+    // concurrent replay sees 0 rows and skips activation.
+    const activated = await sequelize.transaction(async (transaction) => {
+      const [updated] = await Payment.update(
+        { status: 'paid', reference: finalReference, paidAt: new Date() },
+        { where: { id: paymentId, status: 'pending' }, transaction },
+      );
+      if (updated === 0) return false; // lost the race → replay path
+
+      if (payment.companyId && payment.planId) {
+        await subscriptionService.activatePlan(payment.companyId, payment.planId, transaction);
+      }
+      return true;
+    });
+    if (!activated) return toPaymentDTO((await Payment.findByPk(paymentId))!);
   } catch (err) {
     if (err instanceof UniqueConstraintError) throw new AppError('Payment reference already used', 409);
     throw err;
-  }
-
-  if (payment.companyId && payment.planId) {
-    await subscriptionService.activatePlan(payment.companyId, payment.planId);
   }
 
   await notifySafe({

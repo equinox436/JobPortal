@@ -4,16 +4,18 @@
 > dataset in `apps/ai-service/app/evaluation/dataset.json` — do not edit
 > by hand. Regenerate after any algorithm change.
 
-**Date:** 2026-12-08
+**Date:** 2026-12-09
 **Dataset:** 11 skill pairs · 3 ranking scenarios
 (13 candidates) · 2 recommendation
-scenarios (14 jobs)
-**Labels:** manual review (single reviewer), reviewed 2026-12-08
+scenarios (14 jobs) · 12 fraud/legit postings ·
+6 text pairs
+**Labels:** manual review (single reviewer), reviewed 2026-12-09
 
 ## Methodology
 
-The five initial algorithms are evaluated against human judgments, per the
-project's testing plan:
+The platform's algorithms are evaluated against human judgments, per the
+project's testing plan — the five initial algorithms plus the two
+moderation screens:
 
 - **Skill matching** — for each (required, candidate) skill pair the
   reviewer marks which required skills the candidate genuinely possesses
@@ -30,6 +32,11 @@ project's testing plan:
 - **Smart job alerts** — does the production delivery threshold
   (score ≥ 70) select exactly the jobs a reviewer
   would alert on (grade ≥ 2)? → precision/recall/F1.
+- **Fraud screening** — rule-based flags on scam vs legitimate postings →
+  precision/recall/F1. Flags only ever send a posting to human review;
+  the safe error direction is a false positive, never an auto-reject.
+- **Duplicate detection** — pairwise similarity vs human duplicate labels
+  → precision/recall/F1 at the production threshold (85).
 
 **Regression gates** freeze current quality: every metric must stay ≥ its
 gate or `tests/test_evaluation.py` fails and this report's generator
@@ -53,6 +60,12 @@ exits non-zero.
 | smart_alerts | precision | 0.600 | ≥ 0.55 | ✓ pass |
 | smart_alerts | recall | 1.000 | ≥ 0.90 | ✓ pass |
 | smart_alerts | f1 | 0.750 | ≥ 0.70 | ✓ pass |
+| fraud_screening | precision | 1.000 | ≥ 0.80 | ✓ pass |
+| fraud_screening | recall | 1.000 | ≥ 0.80 | ✓ pass |
+| fraud_screening | f1 | 1.000 | ≥ 0.80 | ✓ pass |
+| duplicate_detection | precision | 1.000 | ≥ 0.90 | ✓ pass |
+| duplicate_detection | recall | 0.667 | ≥ 0.60 | ✓ pass |
+| duplicate_detection | f1 | 0.800 | ≥ 0.70 | ✓ pass |
 
 Overall: all gates pass ✓
 
@@ -76,6 +89,15 @@ Overall: all gates pass ✓
 5. **Threshold sensitivity** — scores landing exactly on
    70 flip the binary match decision; small weight
    changes near the cut-off move precision materially.
+6. **Fraud rules are co-developed with the labels** — the 12-posting
+   sample exercises each rule, so observed P/R/F1 of 1.000 measures rule
+   coverage, not generalization. Held-out scam corpora are the upgrade
+   path; regardless of score, flags are advisory and human-reviewed.
+7. **Duplicate morphology miss** — rephrased postings using word-form
+   variants ("qualification" vs "qualified") score below the 85 threshold
+   (78.9 on `dup-accountant-rephrase`), the single recall cost. Upgrade
+   path: light stemming or embedding similarity. Borderline pairs are
+   surfaced for human confirmation, never auto-merged.
 
 These findings are decision-support observations only — no metric here is
 a hiring verdict, and final decisions stay with humans.

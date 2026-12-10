@@ -1,8 +1,9 @@
 """Recruitment AI service — FastAPI application factory.
 
 Internal-only service called by the Express backend. It performs matching,
-ranking, recommendations, skill extraction, salary estimation and duplicate
-detection. See README.md at the repository root for the full architecture.
+ranking, recommendations, skill extraction, salary estimation, duplicate
+detection and rule-based fraud screening. See README.md at the repository
+root for the full architecture.
 """
 
 from fastapi import FastAPI
@@ -15,8 +16,9 @@ app = FastAPI(
     version="0.1.0",
     description=(
         "Internal AI/ML endpoints: job-candidate matching, candidate ranking, "
-        "job recommendations, skill extraction, salary estimation and "
-        "duplicate detection. Scores are decision-support information only."
+        "job recommendations, skill extraction, salary estimation, duplicate "
+        "detection and rule-based fraud screening. Scores are "
+        "decision-support information only."
     ),
 )
 

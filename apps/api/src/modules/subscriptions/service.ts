@@ -14,7 +14,7 @@ import {
   type SubscriptionPlanId,
   type SubscriptionStateDTO,
 } from '@recruit/shared-types';
-import { Op } from 'sequelize';
+import { Op, type Transaction } from 'sequelize';
 import { Job, Subscription } from '../../database/models';
 import { AppError } from '../../utils/AppError';
 
@@ -61,32 +61,42 @@ export async function stateFor(companyId: string | null): Promise<SubscriptionSt
 /**
  * Called from payment confirmation: activate (or extend) the paid plan
  * for a fresh 30-day period. One row per company — renewals reuse it.
+ * The caller passes its transaction so activation commits atomically
+ * with the payment's `paid` transition.
  */
-export async function activatePlan(companyId: string, planId: SubscriptionPlanId): Promise<void> {
+export async function activatePlan(
+  companyId: string,
+  planId: SubscriptionPlanId,
+  transaction?: Transaction,
+): Promise<void> {
   const now = new Date();
   const periodEnd = new Date(now.getTime() + PERIOD_MS);
 
   const existing = await Subscription.findOne({
     where: { companyId },
     order: [['currentPeriodEnd', 'DESC']],
+    transaction,
   });
   if (existing) {
     existing.planId = planId;
     existing.status = 'active';
     existing.currentPeriodEnd = periodEnd;
     existing.cancelAtPeriodEnd = false;
-    await existing.save();
+    await existing.save({ transaction });
     return;
   }
 
-  await Subscription.create({
-    companyId,
-    planId,
-    status: 'active',
-    startedAt: now,
-    currentPeriodEnd: periodEnd,
-    cancelAtPeriodEnd: false,
-  });
+  await Subscription.create(
+    {
+      companyId,
+      planId,
+      status: 'active',
+      startedAt: now,
+      currentPeriodEnd: periodEnd,
+      cancelAtPeriodEnd: false,
+    },
+    { transaction },
+  );
 }
 
 /**

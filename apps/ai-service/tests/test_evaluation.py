@@ -9,6 +9,8 @@ docs/testing/algorithm-evaluation.md for the generated report.
 from app.evaluation.evaluate import (
     GATES,
     evaluate_candidate_ranking,
+    evaluate_duplicate_detection,
+    evaluate_fraud_screening,
     evaluate_job_recommendation,
     evaluate_match_decisions,
     evaluate_skill_matching,
@@ -60,6 +62,19 @@ def test_dataset_is_sane():
     assert max(all_grades) == 3
     assert min(all_grades) == 0
 
+    # Moderation cases: valid labels, unique ids, and both classes
+    # present — an all-scam or all-legit sample would make P/R vacuous.
+    fraud_labels = [case["human_label"] for case in dataset["fraud_cases"]]
+    assert set(fraud_labels) <= {"fraud", "legit"}
+    assert set(fraud_labels) == {"fraud", "legit"}
+    assert len({case["id"] for case in dataset["fraud_cases"]}) == len(fraud_labels)
+
+    dup_labels = [case["human_label"] for case in dataset["duplicate_cases"]]
+    assert set(dup_labels) <= {"duplicate", "not_duplicate"}
+    assert set(dup_labels) == {"duplicate", "not_duplicate"}
+    assert len({case["id"] for case in dataset["duplicate_cases"]}) == len(dup_labels)
+    assert all(case["text_a"] and case["text_b"] for case in dataset["duplicate_cases"])
+
 
 def test_every_segment_produces_metrics():
     dataset = load_dataset()
@@ -69,6 +84,8 @@ def test_every_segment_produces_metrics():
         evaluate_candidate_ranking(dataset),
         evaluate_job_recommendation(dataset),
         evaluate_smart_alerts(dataset),
+        evaluate_fraud_screening(dataset),
+        evaluate_duplicate_detection(dataset),
     ):
         assert segment.metrics, segment.name
         assert segment.sample_size > 0, segment.name

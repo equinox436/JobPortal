@@ -31,6 +31,14 @@ SEGMENT_TITLES = {
     "candidate_ranking": "3. Candidate ranking (NDCG@5, top-1)",
     "job_recommendation": "4. Job recommendation (NDCG@5, P@3, MRR, hit@3)",
     "smart_alerts": "5. Smart job alerts (precision/recall/F1 @ score 70)",
+    "fraud_screening": "6. Fraud screening (rule-based P/R/F1)",
+    "duplicate_detection": "7. Duplicate detection (P/R/F1 @ threshold 85)",
+}
+
+SAMPLE_UNITS = {
+    "skill_matching": "cases",
+    "fraud_screening": "postings",
+    "duplicate_detection": "pairs",
 }
 
 
@@ -58,9 +66,10 @@ def render(report: EvaluationReport) -> str:
     for segment in report.segments:
         lines = [f"### {SEGMENT_TITLES.get(segment.name, segment.name)}", ""]
         lines.append(f"Sample: {segment.sample_size} "
-                     + ("cases" if segment.name == "skill_matching" else
-                        "scenarios" if "ranking" in segment.name or "recommendation" in segment.name or "alerts" in segment.name else
-                        "pairs"))
+                     + SAMPLE_UNITS.get(
+                         segment.name,
+                         "scenarios" if ("ranking" in segment.name or "recommendation" in segment.name or "alerts" in segment.name) else "pairs",
+                     ))
         lines.append("")
         lines.append("| Metric | Observed |")
         lines.append("| --- | --- |")
@@ -80,13 +89,15 @@ def render(report: EvaluationReport) -> str:
 **Date:** {date.today().isoformat()}
 **Dataset:** {counts["skill_cases"]} skill pairs · {counts["ranking_scenarios"]} ranking scenarios
 ({counts["ranking_candidates"]} candidates) · {counts["recommendation_scenarios"]} recommendation
-scenarios ({counts["recommendation_jobs"]} jobs)
+scenarios ({counts["recommendation_jobs"]} jobs) · {counts["fraud_cases"]} fraud/legit postings ·
+{counts["duplicate_cases"]} text pairs
 **Labels:** {meta["reviewer"]}, reviewed {meta["reviewed_on"]}
 
 ## Methodology
 
-The five initial algorithms are evaluated against human judgments, per the
-project's testing plan:
+The platform's algorithms are evaluated against human judgments, per the
+project's testing plan — the five initial algorithms plus the two
+moderation screens:
 
 - **Skill matching** — for each (required, candidate) skill pair the
   reviewer marks which required skills the candidate genuinely possesses
@@ -103,6 +114,11 @@ project's testing plan:
 - **Smart job alerts** — does the production delivery threshold
   (score ≥ {ALERT_SCORE_THRESHOLD:g}) select exactly the jobs a reviewer
   would alert on (grade ≥ {RELEVANT_GRADE:.0f})? → precision/recall/F1.
+- **Fraud screening** — rule-based flags on scam vs legitimate postings →
+  precision/recall/F1. Flags only ever send a posting to human review;
+  the safe error direction is a false positive, never an auto-reject.
+- **Duplicate detection** — pairwise similarity vs human duplicate labels
+  → precision/recall/F1 at the production threshold (85).
 
 **Regression gates** freeze current quality: every metric must stay ≥ its
 gate or `tests/test_evaluation.py` fails and this report's generator
@@ -136,6 +152,15 @@ Overall: {"all gates pass ✓" if all_pass else "GATES FAILED ✗"}
 5. **Threshold sensitivity** — scores landing exactly on
    {ALERT_SCORE_THRESHOLD:g} flip the binary match decision; small weight
    changes near the cut-off move precision materially.
+6. **Fraud rules are co-developed with the labels** — the 12-posting
+   sample exercises each rule, so observed P/R/F1 of 1.000 measures rule
+   coverage, not generalization. Held-out scam corpora are the upgrade
+   path; regardless of score, flags are advisory and human-reviewed.
+7. **Duplicate morphology miss** — rephrased postings using word-form
+   variants ("qualification" vs "qualified") score below the 85 threshold
+   (78.9 on `dup-accountant-rephrase`), the single recall cost. Upgrade
+   path: light stemming or embedding similarity. Borderline pairs are
+   surfaced for human confirmation, never auto-merged.
 
 These findings are decision-support observations only — no metric here is
 a hiring verdict, and final decisions stay with humans.

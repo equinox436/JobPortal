@@ -77,6 +77,11 @@ gateway → webhook (`X-Internal-API-Key`).
   `randomUUID()` names outside the web root, served only through an
   authenticated ownership-checked route; download filenames are header-
   sanitized (quotes/CR-LF/non-ASCII stripped).
+- **Content-signature scan**: on save the first bytes must match the
+  declared type (PDF `%PDF-`, legacy DOC `D0CF11E0A1B11AE1`, DOCX/ZIP
+  `PK\x03\x04` within the first 1 KB). A mismatched file is deleted and
+  rejected with 400 — a `.pdf` extension with executable bytes never
+  lands on disk or in the DB (asserted in `resumes.test.ts`).
 
 **Errors & logging**
 
@@ -90,6 +95,15 @@ gateway → webhook (`X-Internal-API-Key`).
   carries `X-Internal-API-Key` (5 s timeout, fail-closed to 503).
   Payment webhook authenticates the same way (401 otherwise) and the
   confirmation is idempotent (conditional update + unique reference).
+- **Payment state is transactional**: the idempotent payment update and
+  the plan activation (`activatePlan`) run inside a single Sequelize
+  transaction — a crash between them can never leave a company paid
+  without its plan, or a plan without the payment record.
+- **Moderation endpoints** (`POST /ai/screen-job`,
+  `POST /ai/detect-duplicates`) give moderators rule-based scam flags
+  and pairwise duplicate scores. Both are internal-key-only, return
+  explainable evidence, and are advisory: flags route to human review
+  and never auto-reject or auto-merge anything.
 
 **Secrets**
 
@@ -111,7 +125,7 @@ next@16 / vitest@5 / sequelize@3 — a downgrade). Each was reviewed:
 
 `zod` (high, **runtime-validating untrusted input**) was **fixed in
 Phase 8** by migrating to zod v4.6.7 — one schema change
-(`errorMap` → string param) and the full 187-test API suite passed.
+(`errorMap` → string param) and the full 189-test API suite passed.
 
 ## Phase 8 review findings (fixed)
 

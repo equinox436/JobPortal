@@ -171,11 +171,16 @@ The AI service is **internal only** — every `/ai/*` request must carry the
 | `POST /ai/recommend/jobs`   | Content-based job recommendations      |
 | `POST /ai/extract-skills`   | Extract known skills from free text   |
 | `POST /ai/estimate-salary`  | Percentile salary estimate            |
+| `POST /ai/screen-job`       | Rule-based scam screening (advisory)  |
+| `POST /ai/detect-duplicates` | Pairwise duplicate-text detection    |
 
 > **Important:** match scores and rankings are *decision-support*
 > information, never an automated hiring verdict. Every response includes
 > the matched/missing skills and a breakdown so both sides can inspect and
-> correct the underlying criteria. Final decisions stay with humans.
+> correct the underlying criteria. The moderation endpoints follow the
+> same rule: scam flags and duplicate scores are advisory prompts for
+> human review — nothing is auto-rejected or auto-merged. Final decisions
+> stay with humans.
 
 Platform operations (Phase 7): the admin console exposes platform
 totals, the application funnel, a user directory with suspend/reactivate,
@@ -205,6 +210,19 @@ harness measures all five initial algorithms against a hand-labeled
 dataset with frozen regression gates, and a seeded benchmark (1,600
 jobs · 7,881 applications) shows every reviewed endpoint under 32 ms
 p95 — see `docs/testing/`.
+
+Compliance pass (§9 security / §10 AI-ML): resume uploads now get a
+content-signature scan (magic-byte check per declared type — spoofed
+files are deleted and rejected), the payment confirmation + plan
+activation run in a single DB transaction (no paid-without-plan states),
+the AI service gained two advisory moderation endpoints — rule-based
+scam screening (`POST /ai/screen-job`) and pairwise duplicate detection
+(`POST /ai/detect-duplicates`), both explainable, human-review-only and
+internal-key-gated — and `tests/test_bias.py` locks in that scoring
+schemas carry no protected personal attributes and that scores are
+invariant to them. The evaluation harness now covers seven segments
+(fraud screening and duplicate detection joined the original five),
+regenerated in `docs/testing/algorithm-evaluation.md`.
 
 ## Database
 
@@ -244,9 +262,9 @@ npm run test -w @recruit/api     # API tests (Vitest + Supertest; needs Postgres
 cd apps/ai-service && .venv/Scripts/python.exe -m pytest   # algorithm + API tests
 ```
 
-Suite sizes: 187 API tests (including a dedicated security suite —
+Suite sizes: 189 API tests (including a dedicated security suite —
 headers, cookies, payload limits, rate limiting), 3 web component tests
-and 22 pytest tests. Details live in `docs/testing/`: the generated
+and 39 pytest tests. Details live in `docs/testing/`: the generated
 algorithm evaluation (precision/recall/F1, NDCG@5 and MRR against a
 hand-labeled dataset, each metric behind a frozen regression gate) and
 the performance review (N+1/index audit plus a seeded benchmark).

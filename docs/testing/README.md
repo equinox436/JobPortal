@@ -6,23 +6,26 @@ How the project is tested, and where the detailed documents live.
 
 | Suite | Command | Needs | Size |
 | --- | --- | --- | --- |
-| API (Vitest + Supertest) | `npm run test -w @recruit/api` | Postgres (`docker compose up -d postgres`; auto-creates `recruitment_platform_test`) | 187 tests |
+| API (Vitest + Supertest) | `npm run test -w @recruit/api` | Postgres (`docker compose up -d postgres`; auto-creates `recruitment_platform_test`) | 189 tests |
 | Web (Vitest + Testing Library) | `npm run test -w @recruit/web` | — | 3 tests |
-| AI service (pytest) | `cd apps/ai-service && .venv/Scripts/python.exe -m pytest` | — | 22 tests |
+| AI service (pytest) | `cd apps/ai-service && .venv/Scripts/python.exe -m pytest` | — | 39 tests |
 
 `npm run typecheck` / `npm run lint` at the repo root cover every
 workspace. The API suite includes `tests/security.test.ts` (headers,
 cookie flags, payload limits, brute-force rate limiting — see
-[../security/](../security/)).
+[../security/](../security/)). The pytest suite includes
+`tests/test_bias.py` — scoring schemas must exclude protected personal
+attributes and scores must be invariant when such attributes are passed.
 
 ## Algorithm evaluation
 
-[algorithm-evaluation.md](algorithm-evaluation.md) measures the five
-initial algorithms against a hand-labeled dataset
+[algorithm-evaluation.md](algorithm-evaluation.md) measures the
+algorithms against a hand-labeled dataset
 (`apps/ai-service/app/evaluation/dataset.json`): precision/recall/F1 for
 skill matching and match decisions, NDCG@5 / precision@3 / MRR /
 hit-rate for ranking and recommendations, precision/recall/F1 for smart
-job alerts — each against a frozen regression gate.
+job alerts, fraud screening and duplicate detection — each against a
+frozen regression gate.
 
 Regenerate after any algorithm change (the generator exits non-zero when
 a gate fails, so it doubles as a CI check):

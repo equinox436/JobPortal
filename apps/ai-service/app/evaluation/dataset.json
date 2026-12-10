@@ -1,9 +1,9 @@
 {
   "meta": {
-    "version": 1,
-    "reviewed_on": "2026-12-08",
+    "version": 2,
+    "reviewed_on": "2026-12-09",
     "reviewer": "manual review (single reviewer)",
-    "description": "Hand-labeled sample for evaluating the five initial algorithms. Grades are human relevance judgments: skill cases label which required skills the candidate genuinely possesses (fuzzy variants count when a reviewer would read them as the same skill); ranking/recommendation cases grade fit 0-3 (0 irrelevant, 1 weak, 2 strong, 3 ideal). Labels are decision-support quality judgments, never hiring verdicts."
+    "description": "Hand-labeled sample for evaluating the five initial algorithms plus the moderation algorithms (fraud screening, duplicate detection). Grades are human relevance judgments: skill cases label which required skills the candidate genuinely possesses (fuzzy variants count when a reviewer would read them as the same skill); ranking/recommendation cases grade fit 0-3 (0 irrelevant, 1 weak, 2 strong, 3 ideal). Fraud cases label postings scam/legit; duplicate cases label text pairs duplicate/not_duplicate. Labels are decision-support quality judgments, never hiring verdicts."
   },
   "skill_cases": [
     {
@@ -429,6 +429,154 @@
           "human_grade": 3
         }
       ]
+    }
+  ],
+  "fraud_cases": [
+    {
+      "id": "fraud-fee-payment",
+      "title": "Application Officer - Immediate Hiring",
+      "description": "Pay a registration fee of NPR 5,000 to process your application. Send money via eSewa to 9800000001 and receive your offer letter within 24 hours.",
+      "salary_min": null,
+      "salary_period": "month",
+      "min_experience_years": 0,
+      "human_label": "fraud"
+    },
+    {
+      "id": "fraud-guaranteed-income",
+      "title": "Work From Home - Data Entry",
+      "description": "Guaranteed income of NPR 50,000 per day! No experience needed, work just 2 hours. 100% guaranteed payments every Friday.",
+      "salary_min": null,
+      "salary_period": "month",
+      "min_experience_years": 0,
+      "human_label": "fraud"
+    },
+    {
+      "id": "fraud-telegram-only",
+      "title": "Marketing Executive (Urgent)",
+      "description": "Only on Telegram: @jobsfast24. Message us on Telegram for the interview. Act now, limited time offer!",
+      "salary_min": null,
+      "salary_period": "month",
+      "min_experience_years": 0,
+      "human_label": "fraud"
+    },
+    {
+      "id": "fraud-whatsapp-hurry",
+      "title": "Customer Support Representative",
+      "description": "Hurry! Don't miss this opportunity - WhatsApp us at +977-9800000000 to apply today. Immediate vacancy for 50 candidates.",
+      "salary_min": null,
+      "salary_period": "month",
+      "min_experience_years": 0,
+      "human_label": "fraud"
+    },
+    {
+      "id": "fraud-salary-no-experience",
+      "title": "No Experience Needed - Earn Big",
+      "description": "No experience needed! Earn NPR 200,000 per month from home. Get rich quick with our proven system.",
+      "salary_min": 200000,
+      "salary_period": "month",
+      "min_experience_years": 0,
+      "human_label": "fraud"
+    },
+    {
+      "id": "fraud-western-union",
+      "title": "Visa Processing Assistant",
+      "description": "Western Union transfer for the visa processing fee is required before the interview. Deposit is fully refundable after joining.",
+      "salary_min": null,
+      "salary_period": "month",
+      "min_experience_years": 0,
+      "human_label": "fraud"
+    },
+    {
+      "id": "legit-backend-engineer",
+      "title": "Senior Backend Engineer",
+      "description": "We are hiring a Senior Backend Engineer with 5+ years of experience in Python, Django and PostgreSQL. Salary NPR 180,000-250,000 per month. Apply through our career portal.",
+      "salary_min": 180000,
+      "salary_period": "month",
+      "min_experience_years": 5,
+      "human_label": "legit"
+    },
+    {
+      "id": "legit-part-time-cashier",
+      "title": "Part-time Cashier",
+      "description": "Flexible evening shifts at our Koteshwor branch. Hourly rate NPR 350. No prior experience required - training provided on the job.",
+      "salary_min": 350,
+      "salary_period": "hour",
+      "min_experience_years": 0,
+      "human_label": "legit"
+    },
+    {
+      "id": "legit-junior-analyst",
+      "title": "Junior Data Analyst",
+      "description": "Bachelor's degree in statistics or equivalent. 0-2 years experience. Salary NPR 60,000-90,000 per month plus insurance.",
+      "salary_min": 60000,
+      "salary_period": "month",
+      "min_experience_years": 0,
+      "human_label": "legit"
+    },
+    {
+      "id": "legit-marketing-coordinator",
+      "title": "Marketing Coordinator",
+      "description": "Coordinate campaigns across social and email. 2+ years experience preferred. Send your CV to hr@company.com.np - we reply within a week.",
+      "salary_min": null,
+      "salary_period": "month",
+      "min_experience_years": 2,
+      "human_label": "legit"
+    },
+    {
+      "id": "legit-support-night-shift",
+      "title": "Customer Support Representative (Night Shift)",
+      "description": "Support customers over chat and email. Salary NPR 45,000 plus performance incentives. Interviews held over Zoom.",
+      "salary_min": 45000,
+      "salary_period": "month",
+      "min_experience_years": 0,
+      "human_label": "legit"
+    },
+    {
+      "id": "legit-web-developer-remote",
+      "title": "Web Developer (Remote)",
+      "description": "Build React and Node.js features with our product team. 2+ years experience. Salary NPR 120,000-160,000 per month.",
+      "salary_min": 120000,
+      "salary_period": "month",
+      "min_experience_years": 2,
+      "human_label": "legit"
+    }
+  ],
+  "duplicate_cases": [
+    {
+      "id": "dup-react-developer-repost",
+      "text_a": "Senior React Developer needed for a fintech startup in Kathmandu",
+      "text_b": "We are hiring a Senior React Developer for a fintech startup based in Kathmandu",
+      "human_label": "duplicate"
+    },
+    {
+      "id": "dup-accountant-rephrase",
+      "text_a": "Accountant with ACCA qualification and 3 years experience",
+      "text_b": "ACCA qualified Accountant, 3 years of experience required",
+      "human_label": "duplicate"
+    },
+    {
+      "id": "dup-warehouse-night-shift",
+      "text_a": "Warehouse supervisor, night shift, Pokhara",
+      "text_b": "Night shift warehouse supervisor required in Pokhara",
+      "human_label": "duplicate"
+    },
+    {
+      "id": "not-dup-accountant-vs-developer",
+      "text_a": "Accountant with ACCA qualification and 3 years experience",
+      "text_b": "Senior React Developer needed for a fintech startup in Kathmandu",
+      "human_label": "not_duplicate"
+    },
+    {
+      "id": "not-dup-designer-vs-rider",
+      "text_a": "UI/UX Designer for a mobile banking app",
+      "text_b": "Delivery rider for Lalitpur area, bicycle required",
+      "human_label": "not_duplicate"
+    },
+    {
+      "id": "not-dup-assistant-vs-teacher",
+      "text_a": "Teaching assistant for grade 5 mathematics",
+      "text_b": "Mathematics teacher for grade 5 secondary school",
+      "human_label": "not_duplicate"
     }
   ]
 }

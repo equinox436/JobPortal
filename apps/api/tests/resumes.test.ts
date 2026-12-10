@@ -82,6 +82,28 @@ describe('POST /api/v1/resumes', () => {
     expect(res.body.message).toContain('PDF');
   });
 
+  it('rejects a file whose bytes do not match the declared type', async () => {
+    // Same trick an attacker would use: a real PDF MIME type, real .pdf
+    // filename — but executable content on disk.
+    const res = await upload(jobseeker.cookie, {
+      filename: 'resume.pdf',
+      contentType: 'application/pdf',
+      content: Buffer.from('MZ\x90\x00\x03\x00\x00\x00\x04\x00this-is-not-a-pdf'),
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toContain('does not match');
+    // The spoofed file must not linger on disk.
+    expect(fs.readdirSync(UPLOAD_DIR)).toHaveLength(0);
+    expect(await Resume.count()).toBe(0);
+  });
+
+  it('rejects an empty upload and removes the file', async () => {
+    const res = await upload(jobseeker.cookie, { content: Buffer.alloc(0) });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toContain('empty');
+    expect(fs.readdirSync(UPLOAD_DIR)).toHaveLength(0);
+  });
+
   it('rejects files over 5 MB', async () => {
     const res = await upload(jobseeker.cookie, { content: Buffer.alloc(6 * 1024 * 1024, 0x41) });
     expect(res.status).toBe(400);
